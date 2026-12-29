@@ -1,0 +1,16 @@
+{
+  "name": "edu-help",
+  "short_name": "edu-help",
+  "description": "A calm, playful learning app for toddlers to explore letters, numbers, shapes, and drawing.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FFFBF2",
+  "theme_color": "#FFFBF2",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
