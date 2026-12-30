@@ -165,6 +165,41 @@ const HOME_ACTIVITIES = [
     cardClassName: "card-food",
     artClassName: "home-art-icon",
     artwork: <SvgIcon name="cake" />
+  },
+  {
+    id: "misty",
+    label: "Misty Window",
+    cardClassName: "card-misty",
+    artClassName: "home-art-icon",
+    artwork: <PictureArt picture="🌫️" icon="cloud" size="home" />
+  },
+  {
+    id: "peekaboo",
+    label: "Peekaboo House",
+    cardClassName: "card-peekaboo",
+    artClassName: "home-art-icon",
+    artwork: <PictureArt picture="🏡" icon="house" size="home" />
+  },
+  {
+    id: "xylophone",
+    label: "Xylophone",
+    cardClassName: "card-xylophone",
+    artClassName: "home-art-icon",
+    artwork: <PictureArt picture="🎵" icon="xylophone" size="home" />
+  },
+  {
+    id: "baskets",
+    label: "Color Baskets",
+    cardClassName: "card-baskets",
+    artClassName: "home-art-icon",
+    artwork: <PictureArt picture="🧺" icon="color_red" size="home" />
+  },
+  {
+    id: "playground",
+    label: "Tap Anywhere",
+    cardClassName: "card-playground",
+    artClassName: "home-art-icon",
+    artwork: <PictureArt picture="✨" icon="star" size="home" />
   }
 ];
 

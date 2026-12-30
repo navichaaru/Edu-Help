@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import TopBar from "./components/layout/TopBar.jsx";
+import LandingView from "./components/home/LandingView.jsx";
 import HomeView from "./components/home/HomeView.jsx";
 import LettersView from "./components/activities/LettersView.jsx";
 import NumbersView from "./components/activities/NumbersView.jsx";
@@ -9,6 +10,11 @@ import CategoryView from "./components/activities/CategoryView.jsx";
 import MatchLinesView from "./components/activities/MatchLinesView.jsx";
 import MemoryMatchView from "./components/activities/MemoryMatchView.jsx";
 import OddOneOutView from "./components/activities/OddOneOutView.jsx";
+import MistyWindowView from "./components/activities/MistyWindowView.jsx";
+import PeekabooHouseView from "./components/activities/PeekabooHouseView.jsx";
+import XylophoneView from "./components/activities/XylophoneView.jsx";
+import ColorBasketsView from "./components/activities/ColorBasketsView.jsx";
+import TapPlaygroundView from "./components/activities/TapPlaygroundView.jsx";
 import Toast from "./components/ui/Toast.jsx";
 import { CATEGORIES, LETTERS, NUMBERS, SHAPES } from "./data/learningData.js";
 import { useToast } from "./hooks/useToast.js";
@@ -81,7 +87,12 @@ const ACTIVITY_TITLES = {
   fruits: "Fruits",
   vegetables: "Vegetables",
   weather: "Weather",
-  food: "Food & Snacks"
+  food: "Food & Snacks",
+  misty: "Misty Window",
+  peekaboo: "Peekaboo House",
+  xylophone: "My First Xylophone",
+  baskets: "Color Baskets",
+  playground: "Tap Anywhere"
 };
 
 function isValidView(candidate) {
@@ -118,6 +129,9 @@ function loadSessionState() {
       ? saved.view
       : "home";
 
+  // If already in an activity or previously entered, skip landing screen on reload.
+  const hasEntered = view !== "home" || Boolean(saved.hasEntered);
+
   const savedCatIndices =
     saved.categoryIndices && typeof saved.categoryIndices === "object"
       ? saved.categoryIndices
@@ -131,6 +145,7 @@ function loadSessionState() {
 
   return {
     view,
+    hasEntered,
     letterIndex: clampIndex(saved.letterIndex, LETTERS.length),
     numberIndex: clampIndex(saved.numberIndex, NUMBERS.length),
     shapeIndex: clampIndex(saved.shapeIndex, SHAPES.length),
@@ -148,6 +163,7 @@ export default function App() {
   const initialPrefs = loadAudioPrefs();
   const initialSession = loadSessionState();
 
+  const [hasEntered, setHasEntered] = useState(initialSession.hasEntered);
   const [view, setView] = useState(initialSession.view);
   const [soundEnabled, setSoundEnabled] = useState(
     initialPrefs.soundEnabled !== undefined ? Boolean(initialPrefs.soundEnabled) : true
@@ -163,6 +179,9 @@ export default function App() {
   );
   const [parentLockEnabled, setParentLockEnabled] = useState(
     initialPrefs.parentLockEnabled !== undefined ? Boolean(initialPrefs.parentLockEnabled) : true
+  );
+  const [reduceMotion, setReduceMotion] = useState(
+    initialPrefs.reduceMotion !== undefined ? Boolean(initialPrefs.reduceMotion) : false
   );
   const [isFullscreen, setIsFullscreen] = useState(() => isDocumentFullscreen());
   const [voices, setVoices] = useState([]);
@@ -199,6 +218,7 @@ export default function App() {
   // Persist active activity and position so accidental reloads resume right where the child was.
   useEffect(() => {
     saveSessionState({
+      hasEntered,
       view,
       letterIndex,
       numberIndex,
@@ -213,7 +233,7 @@ export default function App() {
         window.history.replaceState({ eduHelpView: view }, "", nextUrl);
       }
     } catch (_) {}
-  }, [view, letterIndex, numberIndex, shapeIndex, categoryIndices]);
+  }, [hasEntered, view, letterIndex, numberIndex, shapeIndex, categoryIndices]);
 
   // Guard against accidental tablet/browser Back gestures while inside an activity.
   useEffect(() => {
@@ -263,9 +283,18 @@ export default function App() {
       musicEnabled,
       musicVolume,
       parentLockEnabled,
+      reduceMotion,
       voiceName: selectedVoiceName
     });
-  }, [soundEnabled, masterVolume, musicEnabled, musicVolume, parentLockEnabled, selectedVoiceName]);
+  }, [
+    soundEnabled,
+    masterVolume,
+    musicEnabled,
+    musicVolume,
+    parentLockEnabled,
+    reduceMotion,
+    selectedVoiceName
+  ]);
 
   useEffect(() => {
     if (musicEnabled) {
@@ -303,6 +332,16 @@ export default function App() {
     [hideToast]
   );
 
+  const handleEnterWorld = (withFullscreen = false) => {
+    unlockAudio();
+    playGentleChime(soundEnabled);
+    if (withFullscreen && fullscreenSupported && !isDocumentFullscreen()) {
+      toggleFullscreen().then(setIsFullscreen);
+    }
+    setHasEntered(true);
+    setView("home");
+  };
+
   const handleReset = () => {
     if (view === "draw") {
       setDrawClearSignal((s) => s + 1);
@@ -332,69 +371,89 @@ export default function App() {
       showToast("Fresh memory cards!");
     } else if (view === "odd") {
       showToast("New puzzle!");
+    } else if (view === "misty") {
+      showToast("Fresh misty window!");
+    } else if (view === "peekaboo") {
+      showToast("New friends hiding!");
+    } else if (view === "baskets") {
+      showToast("Fresh color baskets!");
+    } else if (view === "playground") {
+      showToast("Clean canvas — tap anywhere!");
     }
   };
 
   const activeCategory = CATEGORIES[view];
+  const showLanding = !hasEntered && view === "home";
 
   return (
-    <div className="app-shell">
-      <TopBar
-        title={ACTIVITY_TITLES[view]}
-        showActivityControls={view !== "home"}
-        soundEnabled={soundEnabled}
-        speechSupported={isSpeechSupported}
-        masterVolume={masterVolume}
-        onChangeMasterVolume={(val) => {
-          setMasterVolumeState(val);
-          if (val > 0 && !soundEnabled) setSoundEnabled(true);
-        }}
-        musicEnabled={musicEnabled}
-        onToggleMusic={() => {
-          unlockAudio();
-          setMusicEnabled((prev) => !prev);
-        }}
-        musicVolume={musicVolume}
-        onChangeMusicVolume={(val) => setMusicVolumeState(val)}
-        voices={voices}
-        selectedVoiceName={selectedVoiceName}
-        onChangeVoice={(name) => {
-          setSelectedVoiceName(name);
-          setPreferredVoiceName(name);
-          if (soundEnabled) {
+    <div className={`app-shell${reduceMotion ? " reduce-motion" : ""}`}>
+      {!showLanding && (
+        <TopBar
+          title={ACTIVITY_TITLES[view]}
+          showActivityControls={view !== "home"}
+          soundEnabled={soundEnabled}
+          speechSupported={isSpeechSupported}
+          masterVolume={masterVolume}
+          onChangeMasterVolume={(val) => {
+            setMasterVolumeState(val);
+            if (val > 0 && !soundEnabled) setSoundEnabled(true);
+          }}
+          musicEnabled={musicEnabled}
+          onToggleMusic={() => {
+            unlockAudio();
+            setMusicEnabled((prev) => !prev);
+          }}
+          musicVolume={musicVolume}
+          onChangeMusicVolume={(val) => setMusicVolumeState(val)}
+          voices={voices}
+          selectedVoiceName={selectedVoiceName}
+          onChangeVoice={(name) => {
+            setSelectedVoiceName(name);
+            setPreferredVoiceName(name);
+            if (soundEnabled) {
+              speakText(true, "Hello! Let's play and learn together.");
+            }
+          }}
+          onTestVoice={() => {
+            setSoundEnabled(true);
             speakText(true, "Hello! Let's play and learn together.");
-          }
-        }}
-        onTestVoice={() => {
-          setSoundEnabled(true);
-          speakText(true, "Hello! Let's play and learn together.");
-        }}
-        parentLockEnabled={parentLockEnabled}
-        onToggleParentLock={() => setParentLockEnabled((prev) => !prev)}
-        fullscreenSupported={fullscreenSupported}
-        isFullscreen={isFullscreen}
-        onToggleFullscreen={async () => {
-          const next = await toggleFullscreen();
-          setIsFullscreen(next);
-        }}
-        onHoldHint={() => showToast("Hold Home for 5 seconds to go back")}
-        onGoHome={() => {
-          playTone(soundEnabled, 523.25, 0.12, 0, 0.09);
-          navigateTo("home");
-        }}
-        onToggleSound={() => {
-          setSoundEnabled((prev) => {
-            const next = !prev;
-            if (!next) cancelSpeech();
-            else playGentleChime(true);
-            return next;
-          });
-        }}
-        onReset={handleReset}
-      />
+          }}
+          parentLockEnabled={parentLockEnabled}
+          onToggleParentLock={() => setParentLockEnabled((prev) => !prev)}
+          reduceMotion={reduceMotion}
+          onToggleReduceMotion={() => setReduceMotion((prev) => !prev)}
+          fullscreenSupported={fullscreenSupported}
+          isFullscreen={isFullscreen}
+          onToggleFullscreen={async () => {
+            const next = await toggleFullscreen();
+            setIsFullscreen(next);
+          }}
+          onHoldHint={() => showToast("Hold Home for 5 seconds to go back")}
+          onGoHome={() => {
+            playTone(soundEnabled, 523.25, 0.12, 0, 0.09);
+            navigateTo("home");
+          }}
+          onToggleSound={() => {
+            setSoundEnabled((prev) => {
+              const next = !prev;
+              if (!next) cancelSpeech();
+              else playGentleChime(true);
+              return next;
+            });
+          }}
+          onReset={handleReset}
+        />
+      )}
 
       <main className="main-stage">
-        {view === "home" && (
+        {showLanding && (
+          <LandingView
+            onEnter={() => handleEnterWorld(false)}
+            onEnterFullscreen={() => handleEnterWorld(true)}
+            fullscreenSupported={fullscreenSupported}
+          />
+        )}
+        {!showLanding && view === "home" && (
           <HomeView
             onSelectActivity={(activity) => {
               playGentleChime(soundEnabled);
@@ -455,6 +514,40 @@ export default function App() {
             soundEnabled={soundEnabled}
             requestClearSignal={drawClearSignal}
             onToast={showToast}
+          />
+        )}
+        {view === "misty" && (
+          <MistyWindowView
+            resetToken={resetToken}
+            soundEnabled={soundEnabled}
+            onSpeak={handleSpeak}
+          />
+        )}
+        {view === "peekaboo" && (
+          <PeekabooHouseView
+            resetToken={resetToken}
+            soundEnabled={soundEnabled}
+            onSpeak={handleSpeak}
+          />
+        )}
+        {view === "xylophone" && (
+          <XylophoneView
+            resetToken={resetToken}
+            soundEnabled={soundEnabled}
+            onSpeak={handleSpeak}
+          />
+        )}
+        {view === "baskets" && (
+          <ColorBasketsView
+            resetToken={resetToken}
+            soundEnabled={soundEnabled}
+            onSpeak={handleSpeak}
+          />
+        )}
+        {view === "playground" && (
+          <TapPlaygroundView
+            resetToken={resetToken}
+            soundEnabled={soundEnabled}
           />
         )}
         {activeCategory && (

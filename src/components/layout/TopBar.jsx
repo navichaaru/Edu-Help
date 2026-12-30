@@ -28,6 +28,8 @@ export default function TopBar({
   onTestVoice,
   parentLockEnabled,
   onToggleParentLock,
+  reduceMotion,
+  onToggleReduceMotion,
   fullscreenSupported,
   isFullscreen,
   onToggleFullscreen,
@@ -231,6 +233,8 @@ export default function TopBar({
             speechSupported={speechSupported}
             parentLockEnabled={parentLockEnabled}
             onToggleParentLock={onToggleParentLock}
+            reduceMotion={reduceMotion}
+            onToggleReduceMotion={onToggleReduceMotion}
             fullscreenSupported={fullscreenSupported}
             isFullscreen={isFullscreen}
             onToggleFullscreen={onToggleFullscreen}

@@ -22,6 +22,8 @@ export default function AudioSettingsPopover({
   speechSupported,
   parentLockEnabled,
   onToggleParentLock,
+  reduceMotion,
+  onToggleReduceMotion,
   fullscreenSupported,
   isFullscreen,
   onToggleFullscreen
@@ -162,6 +164,18 @@ export default function AudioSettingsPopover({
             onClick={onToggleParentLock}
           >
             {parentLockEnabled ? "On" : "Off"}
+          </button>
+        </div>
+
+        <div className="audio-label-row">
+          <span className="audio-label">Reduce Motion</span>
+          <button
+            type="button"
+            className={`mini-toggle-btn${reduceMotion ? " active" : ""}`}
+            aria-pressed={reduceMotion}
+            onClick={onToggleReduceMotion}
+          >
+            {reduceMotion ? "On" : "Off"}
           </button>
         </div>
 
