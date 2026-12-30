@@ -32,8 +32,10 @@ html, body {
   color: var(--text-main);
   font-family: var(--font-rounded);
   overflow: hidden;
+  overscroll-behavior: none;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
   touch-action: manipulation;
 }
 
@@ -146,8 +148,34 @@ button:focus-visible {
 }
 
 .home-btn {
+  position: relative;
+  overflow: hidden;
   background: #FFF4D6;
   border-color: #F4D898;
+  min-width: 118px;
+}
+
+.home-btn.is-holding {
+  border-color: #E5A900;
+  transform: scale(0.97);
+}
+
+.home-hold-progress {
+  position: absolute;
+  inset: 0;
+  background: rgba(245, 179, 32, 0.38);
+  transform-origin: left center;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.home-btn-content {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 
 .sound-btn[aria-pressed="false"] {
@@ -314,6 +342,19 @@ button:focus-visible {
 .audio-hint {
   margin: 0;
   font-size: 0.88rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.audio-divider {
+  height: 1px;
+  background: var(--border-soft);
+}
+
+.parent-tip {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  line-height: 1.35;
   color: var(--text-muted);
   font-weight: 600;
 }
