@@ -3984,6 +3984,127 @@ button:focus-visible {
   100% { transform: translate(-50%, -85%) scale(1.35) rotate(65deg); opacity: 0; }
 }
 
+/* Enhanced Scribumi-style multi-friend play stage */
+.doodle-play-stage.is-dance-mode {
+  background:
+    radial-gradient(circle at 18% 28%, rgba(254, 215, 226, 0.5) 0%, transparent 44%),
+    radial-gradient(circle at 82% 72%, rgba(196, 181, 253, 0.45) 0%, transparent 46%),
+    radial-gradient(circle at 50% 20%, rgba(254, 240, 138, 0.42) 0%, transparent 42%),
+    #FFFDF7;
+}
+
+.doodle-creature.is-selected {
+  filter: drop-shadow(0 0 12px rgba(250, 204, 21, 0.55));
+}
+
+.doodle-creature.is-dancing {
+  animation: doodle-dance 0.48s ease-in-out infinite alternate;
+}
+
+.doodle-friend-edit-chip {
+  margin-top: 6px;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.92);
+  border: 2px solid var(--border-soft);
+  box-shadow: 0 3px 8px rgba(45, 53, 64, 0.12);
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--text-main);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.doodle-friend-edit-chip:active {
+  transform: scale(0.94);
+}
+
+.doodle-musical-ball {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #FFF7B2 0%, #F59E0B 62%, #D97706 100%);
+  border: 4px solid #FFFFFF;
+  box-shadow: 0 10px 22px rgba(217, 119, 6, 0.34);
+  font-size: 1.9rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  z-index: 6;
+  touch-action: none;
+  user-select: none;
+}
+
+.doodle-peekaboo-cloud {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 148px;
+  height: 118px;
+  border-radius: 36px;
+  background: #FFFFFF;
+  border: 4px dashed #93C5FD;
+  box-shadow: 0 12px 26px rgba(59, 130, 246, 0.18);
+  animation: doodle-cloud-wobble 2s ease-in-out infinite;
+}
+
+.peekaboo-cloud-emoji {
+  font-size: 3.4rem;
+  line-height: 1;
+}
+
+.peekaboo-cloud-label {
+  font-size: 1rem;
+  font-weight: 900;
+  color: #2563EB;
+}
+
+.doodle-play-toolbar {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 2px solid var(--border-soft);
+  box-shadow: 0 12px 28px rgba(45, 53, 64, 0.14);
+  max-width: 96%;
+  z-index: 10;
+}
+
+.doodle-play-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.is-doodle-mode-active {
+  background: #E8F8F0;
+  border-color: #6EE7B7;
+  color: #065F46;
+}
+
+@keyframes doodle-dance {
+  0% { transform: translate(-50%, -48%) rotate(-9deg) scale(1.04, 0.96); }
+  100% { transform: translate(-50%, -62%) rotate(9deg) scale(0.96, 1.06); }
+}
+
+@keyframes doodle-cloud-wobble {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

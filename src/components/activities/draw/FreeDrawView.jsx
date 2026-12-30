@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { BRUSH_SIZES, DRAW_COLORS } from "../../../data/learningData.js";
 import { useDrawingCanvas } from "../../../hooks/useDrawingCanvas.js";
 import { playGentleChime, playTone } from "../../../utils/audio.js";
@@ -6,6 +6,7 @@ import ConfirmModal from "../../ui/ConfirmModal.jsx";
 import { EraserIcon, TrashIcon } from "../../ui/Icons.jsx";
 import ColorPalette from "./ColorPalette.jsx";
 import BrushPicker from "./BrushPicker.jsx";
+import DoodlePlayStage from "./DoodlePlayStage.jsx";
 
 const LEGACY_STORAGE_KEY = "edu-help-drawing-v1";
 const GALLERY_STORAGE_KEY = "edu-help-drawings-v1";
@@ -89,13 +90,10 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
   const [showGallery, setShowGallery] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
 
-  // Scribumi-style "Wake Up" living doodle play state
-  const [awakeCutout, setAwakeCutout] = useState(null);
-  const [doodlePos, setDoodlePos] = useState({ x: 50, y: 50 });
-  const [doodleHop, setDoodleHop] = useState(false);
-  const [doodleSparkles, setDoodleSparkles] = useState([]);
-  const stageRef = useRef(null);
-  const draggingDoodleRef = useRef(false);
+  // Scribumi-style living doodle friends (up to 2 friends, each editable!)
+  const [doodleFriends, setDoodleFriends] = useState([]);
+  const [editingFriendSlot, setEditingFriendSlot] = useState(null); // 1 | 2 | null
+  const [isPlayingDoodles, setIsPlayingDoodles] = useState(false);
 
   const initialDrawing = gallery.find((d) => d.id === activeId)?.dataUrl || null;
 
@@ -153,63 +151,61 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
     if (requestClearSignal > 0) setShowClearModal(true);
   }, [requestClearSignal]);
 
-  const spawnSparkle = useCallback((xPct, yPct) => {
-    const id = `${Date.now()}-${Math.random()}`;
-    setDoodleSparkles((prev) => [...prev.slice(-10), { id, x: xPct, y: yPct }]);
-    window.setTimeout(() => {
-      setDoodleSparkles((prev) => prev.filter((s) => s.id !== id));
-    }, 900);
-  }, []);
-
-  const triggerHop = useCallback(() => {
-    setDoodleHop(false);
-    requestAnimationFrame(() => setDoodleHop(true));
-    playTone(soundEnabled, 523.25, 0.12, 0, 0.12);
-    playTone(soundEnabled, 783.99, 0.16, 0.08, 0.1);
-  }, [soundEnabled]);
-
   const handleWakeUp = () => {
     if (!hasDrawing) {
+      if (doodleFriends.length > 0) {
+        setIsPlayingDoodles(true);
+        return;
+      }
       onToast("Draw a little doodle first!");
       return;
     }
     const cutout = exportDoodleCutout();
-    if (!cutout) {
+    const sourceDataUrl = exportDataUrl();
+    if (!cutout || !sourceDataUrl) {
       onToast("Draw a little doodle first!");
       return;
     }
-    setAwakeCutout(cutout);
-    setDoodlePos({ x: 50, y: 52 });
+
+    const slot = editingFriendSlot || 1;
+    const friendName = slot === 1 ? "Friend 1" : "Friend 2";
+
+    setDoodleFriends((prev) => {
+      const others = prev.filter((f) => f.id !== slot);
+      const updated = [
+        ...others,
+        { id: slot, name: friendName, cutout, sourceDataUrl }
+      ].sort((a, b) => a.id - b.id);
+      return updated;
+    });
+
+    setEditingFriendSlot(slot);
+    setIsPlayingDoodles(true);
     playGentleChime(soundEnabled);
-    onToast("Your drawing woke up! Tap to play!");
+    onToast(
+      doodleFriends.length >= 1 && slot === 2
+        ? "Both friends are awake! Play together!"
+        : "Your drawing woke up! Tap to play!"
+    );
   };
 
-  const handleStagePointerDown = (e) => {
-    if (!stageRef.current) return;
-    const rect = stageRef.current.getBoundingClientRect();
-    const xPct = Math.max(12, Math.min(88, ((e.clientX - rect.left) / rect.width) * 100));
-    const yPct = Math.max(18, Math.min(82, ((e.clientY - rect.top) / rect.height) * 100));
-    setDoodlePos({ x: xPct, y: yPct });
-    spawnSparkle(xPct, yPct);
-    triggerHop();
+  const handleAddSecondFriend = () => {
+    setIsPlayingDoodles(false);
+    setEditingFriendSlot(2);
+    setActiveId(createDrawingId());
+    clearCanvas();
+    playGentleChime(soundEnabled);
+    onToast("Draw Friend 2, then tap Wake Up!");
   };
 
-  const handleDoodlePointerDown = (e) => {
-    e.stopPropagation();
-    draggingDoodleRef.current = true;
-    triggerHop();
-  };
-
-  const handleStagePointerMove = (e) => {
-    if (!draggingDoodleRef.current || !stageRef.current) return;
-    const rect = stageRef.current.getBoundingClientRect();
-    const xPct = Math.max(12, Math.min(88, ((e.clientX - rect.left) / rect.width) * 100));
-    const yPct = Math.max(18, Math.min(82, ((e.clientY - rect.top) / rect.height) * 100));
-    setDoodlePos({ x: xPct, y: yPct });
-  };
-
-  const handleStagePointerUp = () => {
-    draggingDoodleRef.current = false;
+  const handleEditFriend = (friendId) => {
+    const target = doodleFriends.find((f) => f.id === friendId);
+    setIsPlayingDoodles(false);
+    setEditingFriendSlot(friendId);
+    if (target?.sourceDataUrl) {
+      loadDataUrl(target.sourceDataUrl);
+      onToast(`Editing ${target.name} — tap Wake Up! when ready!`);
+    }
   };
 
   const handleConfirmClear = () => {
@@ -229,8 +225,9 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
       const currentUrl = exportDataUrl();
       if (currentUrl) saveSnapshot(currentUrl, activeId);
     }
-    const nextId = createDrawingId();
-    setActiveId(nextId);
+    setActiveId(createDrawingId());
+    setEditingFriendSlot(null);
+    setIsPlayingDoodles(false);
     clearCanvas();
     playGentleChime(soundEnabled);
     onToast("New blank page ready!");
@@ -242,6 +239,8 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
       if (currentUrl) saveSnapshot(currentUrl, activeId);
     }
     setActiveId(entry.id);
+    setEditingFriendSlot(null);
+    setIsPlayingDoodles(false);
     loadDataUrl(entry.dataUrl);
     setShowGallery(false);
     playGentleChime(soundEnabled);
@@ -325,7 +324,7 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
               id="btn-undo-draw"
               type="button"
               className="pill-btn draw-action-btn"
-              disabled={!canUndo}
+              disabled={!canUndo || isPlayingDoodles}
               onClick={() => {
                 if (undoLastStroke()) {
                   playTone(soundEnabled, 440, 0.08, 0, 0.07);
@@ -353,7 +352,13 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
               onClick={handleWakeUp}
             >
               <span aria-hidden="true">✨</span>
-              <span>Wake Up!</span>
+              <span>
+                {isPlayingDoodles
+                  ? `Playing (${doodleFriends.length})`
+                  : editingFriendSlot === 2
+                    ? "Wake Friend 2!"
+                    : "Wake Up!"}
+              </span>
             </button>
 
             <button
@@ -368,7 +373,13 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
           </div>
 
           <span className={`draw-save-badge${savedNotice ? " is-flashing" : ""}`}>
-            {hasDrawing ? (savedNotice ? "✓ Saved" : "Auto-saved") : "Blank page"}
+            {editingFriendSlot && !isPlayingDoodles
+              ? `Drawing Friend ${editingFriendSlot}`
+              : hasDrawing
+                ? savedNotice
+                  ? "✓ Saved"
+                  : "Auto-saved"
+                : "Blank page"}
           </span>
         </div>
 
@@ -376,78 +387,30 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
           <canvas ref={canvasRef} id="draw-canvas" aria-label="Drawing board" {...canvasProps} />
 
           {/* Mirror symmetry guide lines (non-blocking visual cue) */}
-          {mirrorMode >= 2 && (
-            <div className="mirror-guide-vertical" aria-hidden="true" />
-          )}
-          {mirrorMode === 4 && (
-            <div className="mirror-guide-horizontal" aria-hidden="true" />
-          )}
+          {mirrorMode >= 2 && <div className="mirror-guide-vertical" aria-hidden="true" />}
+          {mirrorMode === 4 && <div className="mirror-guide-horizontal" aria-hidden="true" />}
 
           <div
             id="canvas-empty-hint"
             className={`canvas-empty-hint${hasDrawing ? " hidden-hint" : ""}`}
             aria-hidden="true"
           >
-            {mirrorMode > 1
-              ? "Draw on one side to see the magic reflection!"
-              : "Draw here with your finger!"}
+            {editingFriendSlot === 2
+              ? "Draw Friend 2 here, then tap Wake Friend 2!"
+              : mirrorMode > 1
+                ? "Draw on one side to see the magic reflection!"
+                : "Draw here with your finger!"}
           </div>
 
-          {/* Scribumi-style living doodle friend play stage */}
-          {awakeCutout && (
-            <div
-              ref={stageRef}
-              className="doodle-play-stage"
-              role="region"
-              aria-label="Your doodle came to life! Tap anywhere to lead it over."
-              onPointerDown={handleStagePointerDown}
-              onPointerMove={handleStagePointerMove}
-              onPointerUp={handleStagePointerUp}
-              onPointerCancel={handleStagePointerUp}
-            >
-              {doodleSparkles.map((s) => (
-                <span
-                  key={s.id}
-                  className="doodle-sparkle"
-                  style={{ left: `${s.x}%`, top: `${s.y}%` }}
-                  aria-hidden="true"
-                >
-                  ✦
-                </span>
-              ))}
-
-              <div
-                className={`doodle-creature${doodleHop ? " is-hopping" : ""}`}
-                style={{ left: `${doodlePos.x}%`, top: `${doodlePos.y}%` }}
-                onPointerDown={handleDoodlePointerDown}
-                onAnimationEnd={() => setDoodleHop(false)}
-              >
-                <div className="doodle-eyes" aria-hidden="true">
-                  <span className="doodle-eye">
-                    <span className="doodle-pupil" />
-                  </span>
-                  <span className="doodle-eye">
-                    <span className="doodle-pupil" />
-                  </span>
-                </div>
-                <img src={awakeCutout} alt="Your drawing friend" className="doodle-sprite" draggable={false} />
-                <div className="doodle-feet" aria-hidden="true">
-                  <span className="doodle-foot doodle-foot-left" />
-                  <span className="doodle-foot doodle-foot-right" />
-                </div>
-              </div>
-
-              <div className="doodle-play-bar" onPointerDown={(e) => e.stopPropagation()}>
-                <span className="doodle-play-hint">Tap anywhere to lead your friend!</span>
-                <button
-                  type="button"
-                  className="pill-btn draw-action-btn"
-                  onClick={() => setAwakeCutout(null)}
-                >
-                  ✏️ Keep Drawing
-                </button>
-              </div>
-            </div>
+          {/* Scribumi-style living doodle play stage (1 or 2 editable friends + Ball, Peekaboo, Dance!) */}
+          {isPlayingDoodles && doodleFriends.length > 0 && (
+            <DoodlePlayStage
+              friends={doodleFriends}
+              soundEnabled={soundEnabled}
+              onEditFriend={handleEditFriend}
+              onAddFriend={handleAddSecondFriend}
+              onToast={onToast}
+            />
           )}
         </div>
 
