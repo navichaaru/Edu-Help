@@ -7,13 +7,20 @@ const DANCE_MELODY_NOTES = [
   523.25, 659.25, 783.99, 1046.5
 ];
 
+const BODY_TYPES = [
+  { id: "friend", label: "Friend", icon: "😊" },
+  { id: "car", label: "Car", icon: "🚗" },
+  { id: "fly", label: "Fly", icon: "🚀" }
+];
+
 /**
  * Interactive Scribumi-inspired play stage where up to 2 drawn doodles come to life.
  * Supports:
+ * - Friend / Car / Fly style per doodle (eyes + feet, spinning wheels + beep beep, wings + hover!)
  * - Add / Wake up a second doodle friend
  * - Edit either friend back on the drawing canvas
  * - Lead friends around by tapping, drag friends, tap to greet (and auto-greet when close!)
- * - Musical Ball play mode (drop, tap, or drag a ball that friends bounce back!)
+ * - Calm, controllable Musical Ball play mode
  * - Peekaboo mode (friends hide behind cozy clouds; tap to pop them out!)
  * - Dance Party mode (cheerful gentle melody loop + animated dancing & music notes)
  */
@@ -36,6 +43,10 @@ export default function DoodlePlayStage({
     });
     return map;
   });
+
+  // Per-friend life style ('friend' | 'car' | 'fly') & horizontal facing direction
+  const [bodyTypes, setBodyTypes] = useState({});
+  const [facingLeft, setFacingLeft] = useState({});
 
   // Ensure any newly added friend gets a clean starting position
   useEffect(() => {
@@ -70,6 +81,11 @@ export default function DoodlePlayStage({
     positionsRef.current = positions;
   }, [positions]);
 
+  const getBodyType = useCallback(
+    (friendId) => bodyTypes[friendId] || "friend",
+    [bodyTypes]
+  );
+
   const spawnEffect = useCallback((xPct, yPct, symbol = "✦") => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     setSparkles((prev) => [...prev.slice(-14), { id, x: xPct, y: yPct, symbol }]);
@@ -78,16 +94,37 @@ export default function DoodlePlayStage({
     }, 950);
   }, []);
 
+  const playActionSound = useCallback(
+    (friendId, pitch = 523.25) => {
+      const kind = getBodyType(friendId);
+      if (kind === "car") {
+        // Cheerful little "Beep! Beep!" car horn
+        playTone(soundEnabled, 440, 0.11, 0, 0.1);
+        playTone(soundEnabled, 554.37, 0.11, 0, 0.08);
+        playTone(soundEnabled, 440, 0.12, 0.16, 0.1);
+        playTone(soundEnabled, 554.37, 0.12, 0.16, 0.08);
+      } else if (kind === "fly") {
+        // Soft ascending whoosh chime
+        playTone(soundEnabled, 523.25, 0.1, 0, 0.08);
+        playTone(soundEnabled, 659.25, 0.1, 0.06, 0.08);
+        playTone(soundEnabled, 880.0, 0.14, 0.12, 0.09);
+      } else {
+        playTone(soundEnabled, pitch, 0.12, 0, 0.1);
+        playTone(soundEnabled, pitch * 1.5, 0.14, 0.07, 0.08);
+      }
+    },
+    [getBodyType, soundEnabled]
+  );
+
   const triggerHop = useCallback(
     (friendId, pitch = 523.25) => {
       setHoppingIds((prev) => ({ ...prev, [friendId]: false }));
       requestAnimationFrame(() => {
         setHoppingIds((prev) => ({ ...prev, [friendId]: true }));
       });
-      playTone(soundEnabled, pitch, 0.12, 0, 0.1);
-      playTone(soundEnabled, pitch * 1.5, 0.14, 0.07, 0.08);
+      playActionSound(friendId, pitch);
     },
-    [soundEnabled]
+    [playActionSound]
   );
 
   // Check if two friends meet close together and greet each other
@@ -223,7 +260,7 @@ export default function DoodlePlayStage({
     const rect = stageRef.current.getBoundingClientRect();
     return {
       x: Math.max(10, Math.min(90, ((clientX - rect.left) / rect.width) * 100)),
-      y: Math.max(16, Math.min(78, ((clientY - rect.top) / rect.height) * 100))
+      y: Math.max(16, Math.min(76, ((clientY - rect.top) / rect.height) * 100))
     };
   };
 
@@ -233,12 +270,28 @@ export default function DoodlePlayStage({
     const targetId = selectedId || friends[0]?.id;
     if (!targetId) return;
 
+    const kind = getBodyType(targetId);
+    const currentPos = positionsRef.current[targetId];
+    if (currentPos && Math.abs(pt.x - currentPos.x) > 1.5) {
+      setFacingLeft((prev) => ({ ...prev, [targetId]: pt.x < currentPos.x }));
+    }
+
+    // Cars glide smoothly along the lower road; flyers float higher in the sky
+    const dest =
+      kind === "car"
+        ? { x: pt.x, y: 60 }
+        : kind === "fly"
+          ? { x: pt.x, y: Math.min(48, pt.y) }
+          : pt;
+
     setPositions((prev) => {
-      const next = { ...prev, [targetId]: pt };
+      const next = { ...prev, [targetId]: dest };
       checkFriendsGreet(next);
       return next;
     });
-    spawnEffect(pt.x, pt.y, activeMode === "dance" ? "♪" : "✦");
+
+    const fx = activeMode === "dance" ? "♪" : kind === "car" ? "💨" : kind === "fly" ? "✨" : "✦";
+    spawnEffect(dest.x, dest.y, fx);
     triggerHop(targetId, targetId === friends[0]?.id ? 523.25 : 659.25);
   };
 
@@ -279,7 +332,6 @@ export default function DoodlePlayStage({
         if (Math.hypot(pt.x - prev.x, pt.y - prev.y) > 0.6) {
           ballDragMovedRef.current = true;
         }
-        // Smoothly cap toss velocity so the ball stays slow and controllable
         const rawVx = (pt.x - prev.x) / dt;
         const rawVy = (pt.y - prev.y) / dt;
         ballVelRef.current = {
@@ -292,6 +344,10 @@ export default function DoodlePlayStage({
       setBallPos(pt);
     } else if (draggingRef.current.type === "friend") {
       const fId = draggingRef.current.id;
+      const prevPos = positionsRef.current[fId];
+      if (prevPos && Math.abs(pt.x - prevPos.x) > 0.8) {
+        setFacingLeft((prev) => ({ ...prev, [fId]: pt.x < prevPos.x }));
+      }
       setPositions((prev) => {
         const next = { ...prev, [fId]: pt };
         checkFriendsGreet(next);
@@ -302,7 +358,6 @@ export default function DoodlePlayStage({
 
   const handleStagePointerUp = () => {
     if (draggingRef.current?.type === "ball") {
-      // A gentle tap gives one soft upward hop; a drag releases gently
       if (!ballDragMovedRef.current) {
         ballVelRef.current = { vx: 0, vy: -26 };
         spawnEffect(ballPosRef.current.x, ballPosRef.current.y, "★");
@@ -310,6 +365,33 @@ export default function DoodlePlayStage({
     }
     draggingRef.current = null;
     ballLastDragRef.current = null;
+  };
+
+  const handleSelectBodyType = (typeId) => {
+    const targetId = selectedId || friends[0]?.id;
+    if (!targetId) return;
+    setBodyTypes((prev) => ({ ...prev, [targetId]: typeId }));
+
+    if (typeId === "car") {
+      setPositions((prev) => ({
+        ...prev,
+        [targetId]: { ...(prev[targetId] || { x: 50, y: 60 }), y: 60 }
+      }));
+      playTone(soundEnabled, 440, 0.1, 0, 0.09);
+      playTone(soundEnabled, 554.37, 0.12, 0.13, 0.09);
+      if (onToast) onToast("Beep beep! Your drawing is a car!");
+    } else if (typeId === "fly") {
+      setPositions((prev) => ({
+        ...prev,
+        [targetId]: { ...(prev[targetId] || { x: 50, y: 38 }), y: 36 }
+      }));
+      playTone(soundEnabled, 587.33, 0.1, 0, 0.08);
+      playTone(soundEnabled, 880, 0.14, 0.08, 0.09);
+      if (onToast) onToast("Whoosh! Your drawing can fly!");
+    } else {
+      playGentleChime(soundEnabled);
+      if (onToast) onToast("Back to a happy friend!");
+    }
   };
 
   const toggleMode = (mode) => {
@@ -338,6 +420,9 @@ export default function DoodlePlayStage({
     }
   };
 
+  const activeTargetId = selectedId || friends[0]?.id;
+  const activeBodyType = getBodyType(activeTargetId);
+
   const modeHint =
     activeMode === "ball"
       ? "Drag or tap the musical ball!"
@@ -345,9 +430,13 @@ export default function DoodlePlayStage({
         ? "Tap a cloud to play Peekaboo!"
         : activeMode === "dance"
           ? "Dancing to the gentle tune!"
-          : friends.length === 1
-            ? "Tap anywhere to lead your friend, or add a 2nd friend!"
-            : "Drag your friends close together to say hello!";
+          : activeBodyType === "car"
+            ? "Tap anywhere to drive — beep beep!"
+            : activeBodyType === "fly"
+              ? "Tap anywhere in the sky to fly!"
+              : friends.length === 1
+                ? "Tap anywhere to lead your friend, or switch to Car / Fly!"
+                : "Drag your friends close together to say hello!";
 
   return (
     <div
@@ -360,7 +449,7 @@ export default function DoodlePlayStage({
       onPointerUp={handleStagePointerUp}
       onPointerCancel={handleStagePointerUp}
     >
-      {/* Floating sparkles, hearts & music notes */}
+      {/* Floating sparkles, hearts, puffs & music notes */}
       {sparkles.map((s) => (
         <span
           key={s.id}
@@ -391,11 +480,13 @@ export default function DoodlePlayStage({
         const isHidden = activeMode === "peekaboo" && hiddenMap[friend.id];
         const isHopping = Boolean(hoppingIds[friend.id]);
         const isSelected = selectedId === friend.id;
+        const kind = getBodyType(friend.id);
+        const isFlipped = Boolean(facingLeft[friend.id]);
 
         return (
           <div
             key={friend.id}
-            className={`doodle-creature${isHopping ? " is-hopping" : ""}${activeMode === "dance" ? " is-dancing" : ""}${isSelected && friends.length > 1 ? " is-selected" : ""}`}
+            className={`doodle-creature is-type-${kind}${isHopping ? " is-hopping" : ""}${activeMode === "dance" ? " is-dancing" : ""}${isSelected && friends.length > 1 ? " is-selected" : ""}`}
             style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
             onPointerDown={(e) => handleFriendPointerDown(e, friend, idx)}
             onAnimationEnd={() => setHoppingIds((prev) => ({ ...prev, [friend.id]: false }))}
@@ -407,24 +498,53 @@ export default function DoodlePlayStage({
               </div>
             ) : (
               <>
-                <div className="doodle-eyes" aria-hidden="true">
-                  <span className="doodle-eye">
-                    <span className="doodle-pupil" />
-                  </span>
-                  <span className="doodle-eye">
-                    <span className="doodle-pupil" />
-                  </span>
+                <div className={`doodle-body-wrap${isFlipped && kind !== "friend" ? " is-flipped" : ""}`}>
+                  {kind === "friend" && (
+                    <div className="doodle-eyes" aria-hidden="true">
+                      <span className="doodle-eye">
+                        <span className="doodle-pupil" />
+                      </span>
+                      <span className="doodle-eye">
+                        <span className="doodle-pupil" />
+                      </span>
+                    </div>
+                  )}
+
+                  {kind === "fly" && (
+                    <div className="doodle-wings" aria-hidden="true">
+                      <span className="doodle-wing doodle-wing-left" />
+                      <span className="doodle-wing doodle-wing-right" />
+                    </div>
+                  )}
+
+                  <img
+                    src={friend.cutout}
+                    alt={friend.name}
+                    className="doodle-sprite"
+                    draggable={false}
+                  />
+
+                  {kind === "friend" && (
+                    <div className="doodle-feet" aria-hidden="true">
+                      <span className="doodle-foot doodle-foot-left" />
+                      <span className="doodle-foot doodle-foot-right" />
+                    </div>
+                  )}
+
+                  {kind === "car" && (
+                    <div className="doodle-wheels" aria-hidden="true">
+                      <span className="doodle-wheel" />
+                      <span className="doodle-wheel" />
+                    </div>
+                  )}
+
+                  {kind === "fly" && (
+                    <div className="doodle-jet-glow" aria-hidden="true">
+                      🔥
+                    </div>
+                  )}
                 </div>
-                <img
-                  src={friend.cutout}
-                  alt={friend.name}
-                  className="doodle-sprite"
-                  draggable={false}
-                />
-                <div className="doodle-feet" aria-hidden="true">
-                  <span className="doodle-foot doodle-foot-left" />
-                  <span className="doodle-foot doodle-foot-right" />
-                </div>
+
                 <button
                   type="button"
                   className="doodle-friend-edit-chip"
@@ -448,6 +568,20 @@ export default function DoodlePlayStage({
         <span className="doodle-play-hint">{modeHint}</span>
 
         <div className="doodle-play-buttons">
+          <div className="doodle-type-pills" role="group" aria-label="Doodle style">
+            {BODY_TYPES.map((bt) => (
+              <button
+                key={bt.id}
+                type="button"
+                className={`pill-btn draw-action-btn doodle-type-btn${activeBodyType === bt.id ? " is-doodle-type-active" : ""}`}
+                onClick={() => handleSelectBodyType(bt.id)}
+              >
+                <span aria-hidden="true">{bt.icon}</span>
+                <span>{bt.label}</span>
+              </button>
+            ))}
+          </div>
+
           <button
             type="button"
             className={`pill-btn draw-action-btn${activeMode === "play" ? " is-doodle-mode-active" : ""}`}
