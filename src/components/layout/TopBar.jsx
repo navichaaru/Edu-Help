@@ -9,7 +9,7 @@ import {
 } from "../ui/Icons.jsx";
 import AudioSettingsPopover from "../ui/AudioSettingsPopover.jsx";
 
-const HOME_HOLD_MS = 5000;
+const HOME_HOLD_MS = 2000;
 
 export default function TopBar({
   title,
