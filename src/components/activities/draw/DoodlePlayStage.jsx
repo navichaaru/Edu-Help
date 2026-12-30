@@ -45,17 +45,34 @@ export default function DoodlePlayStage({
   });
 
   // Per-friend life style ('friend' | 'car' | 'fly') & horizontal facing direction
-  const [bodyTypes, setBodyTypes] = useState({});
+  const [bodyTypes, setBodyTypes] = useState(() => {
+    const map = {};
+    friends.forEach((f) => {
+      map[f.id] = f.bodyType || "friend";
+    });
+    return map;
+  });
   const [facingLeft, setFacingLeft] = useState({});
+  const [draggingFriendId, setDraggingFriendId] = useState(null);
+  const trailCooldownRef = useRef(0);
 
-  // Ensure any newly added friend gets a clean starting position
+  // Sync starting positions & pre-selected bodyType when a friend is added or edited
   useEffect(() => {
     setPositions((prev) => {
       const next = { ...prev };
       friends.forEach((f, idx) => {
         if (!next[f.id]) {
-          next[f.id] = idx === 0 ? { x: 30, y: 54 } : { x: 70, y: 54 };
+          const kind = f.bodyType || "friend";
+          const startY = kind === "car" ? 60 : kind === "fly" ? 36 : 54;
+          next[f.id] = idx === 0 ? { x: 30, y: startY } : { x: 70, y: startY };
         }
+      });
+      return next;
+    });
+    setBodyTypes((prev) => {
+      const next = { ...prev };
+      friends.forEach((f) => {
+        if (f.bodyType) next[f.id] = f.bodyType;
       });
       return next;
     });
@@ -309,6 +326,7 @@ export default function DoodlePlayStage({
     }
 
     draggingRef.current = { type: "friend", id: friend.id };
+    setDraggingFriendId(friend.id);
     triggerHop(friend.id, idx === 0 ? 523.25 : 659.25);
   };
 
@@ -348,6 +366,14 @@ export default function DoodlePlayStage({
       if (prevPos && Math.abs(pt.x - prevPos.x) > 0.8) {
         setFacingLeft((prev) => ({ ...prev, [fId]: pt.x < prevPos.x }));
       }
+      const kind = getBodyType(fId);
+      if (kind === "car" || kind === "fly") {
+        const now = Date.now();
+        if (now - trailCooldownRef.current > 140) {
+          trailCooldownRef.current = now;
+          spawnEffect(pt.x, kind === "car" ? pt.y + 8 : pt.y + 6, kind === "car" ? "💨" : "✨");
+        }
+      }
       setPositions((prev) => {
         const next = { ...prev, [fId]: pt };
         checkFriendsGreet(next);
@@ -365,6 +391,7 @@ export default function DoodlePlayStage({
     }
     draggingRef.current = null;
     ballLastDragRef.current = null;
+    setDraggingFriendId(null);
   };
 
   const handleSelectBodyType = (typeId) => {
@@ -486,7 +513,7 @@ export default function DoodlePlayStage({
         return (
           <div
             key={friend.id}
-            className={`doodle-creature is-type-${kind}${isHopping ? " is-hopping" : ""}${activeMode === "dance" ? " is-dancing" : ""}${isSelected && friends.length > 1 ? " is-selected" : ""}`}
+            className={`doodle-creature is-type-${kind}${draggingFriendId === friend.id ? " is-dragging" : ""}${isHopping ? " is-hopping" : ""}${activeMode === "dance" ? " is-dancing" : ""}${isSelected && friends.length > 1 ? " is-selected" : ""}`}
             style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
             onPointerDown={(e) => handleFriendPointerDown(e, friend, idx)}
             onAnimationEnd={() => setHoppingIds((prev) => ({ ...prev, [friend.id]: false }))}

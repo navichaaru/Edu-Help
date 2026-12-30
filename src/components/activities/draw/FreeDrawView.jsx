@@ -31,6 +31,12 @@ const MIRROR_OPTIONS = [
   { mode: 4, label: "4×" }
 ];
 
+const DRAW_KINDS = [
+  { id: "friend", label: "Friend", icon: "😊" },
+  { id: "car", label: "Car", icon: "🚗" },
+  { id: "fly", label: "Fly", icon: "🚀" }
+];
+
 function createDrawingId() {
   return `draw-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 }
@@ -86,6 +92,7 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
   const [tool, setTool] = useState("pen");
   const [stamp, setStamp] = useState(null);
   const [mirrorMode, setMirrorMode] = useState(1);
+  const [drawKind, setDrawKind] = useState("friend"); // 'friend' | 'car' | 'fly'
   const [showClearModal, setShowClearModal] = useState(false);
   const [showGallery, setShowGallery] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
@@ -151,13 +158,32 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
     if (requestClearSignal > 0) setShowClearModal(true);
   }, [requestClearSignal]);
 
+  const handleSelectDrawKind = (kindId) => {
+    setDrawKind(kindId);
+    setIsPlayingDoodles(false);
+    playTone(soundEnabled, kindId === "car" ? 440 : kindId === "fly" ? 659.25 : 523.25, 0.1, 0, 0.08);
+    if (kindId === "car") {
+      onToast("Draw a car over the guide, then tap Wake Up!");
+    } else if (kindId === "fly") {
+      onToast("Draw a plane or rocket, then tap Wake Up!");
+    } else {
+      onToast("Draw a friend, then tap Wake Up!");
+    }
+  };
+
   const handleWakeUp = () => {
     if (!hasDrawing) {
       if (doodleFriends.length > 0) {
         setIsPlayingDoodles(true);
         return;
       }
-      onToast("Draw a little doodle first!");
+      onToast(
+        drawKind === "car"
+          ? "Draw a car first!"
+          : drawKind === "fly"
+            ? "Draw something that flies first!"
+            : "Draw a little doodle first!"
+      );
       return;
     }
     const cutout = exportDoodleCutout();
@@ -168,13 +194,14 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
     }
 
     const slot = editingFriendSlot || 1;
-    const friendName = slot === 1 ? "Friend 1" : "Friend 2";
+    const baseLabel = drawKind === "car" ? "Car" : drawKind === "fly" ? "Flyer" : "Friend";
+    const friendName = `${baseLabel} ${slot}`;
 
     setDoodleFriends((prev) => {
       const others = prev.filter((f) => f.id !== slot);
       const updated = [
         ...others,
-        { id: slot, name: friendName, cutout, sourceDataUrl }
+        { id: slot, name: friendName, cutout, sourceDataUrl, bodyType: drawKind }
       ].sort((a, b) => a.id - b.id);
       return updated;
     });
@@ -183,9 +210,13 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
     setIsPlayingDoodles(true);
     playGentleChime(soundEnabled);
     onToast(
-      doodleFriends.length >= 1 && slot === 2
-        ? "Both friends are awake! Play together!"
-        : "Your drawing woke up! Tap to play!"
+      drawKind === "car"
+        ? "Beep beep! Drag your car for a ride!"
+        : drawKind === "fly"
+          ? "Whoosh! Drag your flyer across the sky!"
+          : doodleFriends.length >= 1 && slot === 2
+            ? "Both friends are awake! Play together!"
+            : "Your drawing woke up! Tap to play!"
     );
   };
 
@@ -195,13 +226,14 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
     setActiveId(createDrawingId());
     clearCanvas();
     playGentleChime(soundEnabled);
-    onToast("Draw Friend 2, then tap Wake Up!");
+    onToast("Choose Friend, Car, or Fly and draw #2!");
   };
 
   const handleEditFriend = (friendId) => {
     const target = doodleFriends.find((f) => f.id === friendId);
     setIsPlayingDoodles(false);
     setEditingFriendSlot(friendId);
+    if (target?.bodyType) setDrawKind(target.bodyType);
     if (target?.sourceDataUrl) {
       loadDataUrl(target.sourceDataUrl);
       onToast(`Editing ${target.name} — tap Wake Up! when ready!`);
@@ -288,6 +320,15 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
 
   const isEraser = tool === "eraser" && !stamp;
   const activeMirror = MIRROR_OPTIONS.find((m) => m.mode === mirrorMode) || MIRROR_OPTIONS[0];
+  const wakeLabel = isPlayingDoodles
+    ? `Playing (${doodleFriends.length})`
+    : drawKind === "car"
+      ? "Wake Car!"
+      : drawKind === "fly"
+        ? "Wake Flyer!"
+        : editingFriendSlot === 2
+          ? "Wake Friend 2!"
+          : "Wake Up!";
 
   return (
     <section id="view-draw" className="view view-draw active" aria-label="Free draw board">
@@ -345,6 +386,23 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
               <span>Mirror: {activeMirror.label}</span>
             </button>
 
+            {/* Pre-draw mode selector: Friend / Car / Fly */}
+            <div className="draw-kind-pills" role="group" aria-label="What are you drawing?">
+              {DRAW_KINDS.map((k) => (
+                <button
+                  key={k.id}
+                  id={`btn-kind-${k.id}`}
+                  type="button"
+                  className={`pill-btn draw-action-btn draw-kind-btn${drawKind === k.id ? " is-kind-active" : ""}`}
+                  aria-pressed={drawKind === k.id}
+                  onClick={() => handleSelectDrawKind(k.id)}
+                >
+                  <span aria-hidden="true">{k.icon}</span>
+                  <span>{k.label}</span>
+                </button>
+              ))}
+            </div>
+
             <button
               id="btn-wake-doodle"
               type="button"
@@ -352,13 +410,7 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
               onClick={handleWakeUp}
             >
               <span aria-hidden="true">✨</span>
-              <span>
-                {isPlayingDoodles
-                  ? `Playing (${doodleFriends.length})`
-                  : editingFriendSlot === 2
-                    ? "Wake Friend 2!"
-                    : "Wake Up!"}
-              </span>
+              <span>{wakeLabel}</span>
             </button>
 
             <button
@@ -374,7 +426,7 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
 
           <span className={`draw-save-badge${savedNotice ? " is-flashing" : ""}`}>
             {editingFriendSlot && !isPlayingDoodles
-              ? `Drawing Friend ${editingFriendSlot}`
+              ? `Drawing ${drawKind === "car" ? "Car" : drawKind === "fly" ? "Flyer" : "Friend"} ${editingFriendSlot}`
               : hasDrawing
                 ? savedNotice
                   ? "✓ Saved"
@@ -386,6 +438,61 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
         <div className="canvas-frame">
           <canvas ref={canvasRef} id="draw-canvas" aria-label="Drawing board" {...canvasProps} />
 
+          {/* Faint, non-blocking tracing guide for Car or Fly (never saved into the drawing!) */}
+          {!isPlayingDoodles && drawKind === "car" && (
+            <svg
+              className="draw-guide-overlay"
+              viewBox="0 0 400 220"
+              aria-hidden="true"
+            >
+              <path
+                d="M72 136 L98 76 Q110 56 140 56 L248 56 Q276 56 294 82 L318 118 L352 126 Q364 130 364 146 L364 160 Q364 168 352 168 L58 168 Q46 168 46 154 L46 144 Q46 136 72 136 Z"
+                fill="none"
+                stroke="#94A3B8"
+                strokeWidth="4"
+                strokeDasharray="10 8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <circle cx="118" cy="172" r="24" fill="none" stroke="#94A3B8" strokeWidth="4" strokeDasharray="8 6" />
+              <circle cx="294" cy="172" r="24" fill="none" stroke="#94A3B8" strokeWidth="4" strokeDasharray="8 6" />
+            </svg>
+          )}
+
+          {!isPlayingDoodles && drawKind === "fly" && (
+            <svg
+              className="draw-guide-overlay"
+              viewBox="0 0 400 220"
+              aria-hidden="true"
+            >
+              <path
+                d="M62 120 L146 92 L248 64 Q336 44 352 80 Q360 100 322 114 L182 146 L112 164 L96 140 L62 120 Z"
+                fill="none"
+                stroke="#94A3B8"
+                strokeWidth="4"
+                strokeDasharray="10 8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M174 88 L210 32 L246 72"
+                fill="none"
+                stroke="#94A3B8"
+                strokeWidth="4"
+                strokeDasharray="8 6"
+                strokeLinecap="round"
+              />
+              <path
+                d="M178 140 L214 186 L248 134"
+                fill="none"
+                stroke="#94A3B8"
+                strokeWidth="4"
+                strokeDasharray="8 6"
+                strokeLinecap="round"
+              />
+            </svg>
+          )}
+
           {/* Mirror symmetry guide lines (non-blocking visual cue) */}
           {mirrorMode >= 2 && <div className="mirror-guide-vertical" aria-hidden="true" />}
           {mirrorMode === 4 && <div className="mirror-guide-horizontal" aria-hidden="true" />}
@@ -395,11 +502,15 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
             className={`canvas-empty-hint${hasDrawing ? " hidden-hint" : ""}`}
             aria-hidden="true"
           >
-            {editingFriendSlot === 2
-              ? "Draw Friend 2 here, then tap Wake Friend 2!"
-              : mirrorMode > 1
-                ? "Draw on one side to see the magic reflection!"
-                : "Draw here with your finger!"}
+            {drawKind === "car"
+              ? "Draw your car here, then tap Wake Car!"
+              : drawKind === "fly"
+                ? "Draw your plane or rocket here, then tap Wake Flyer!"
+                : editingFriendSlot === 2
+                  ? "Draw Friend 2 here, then tap Wake Friend 2!"
+                  : mirrorMode > 1
+                    ? "Draw on one side to see the magic reflection!"
+                    : "Draw here with your finger!"}
           </div>
 
           {/* Scribumi-style living doodle play stage (1 or 2 editable friends + Ball, Peekaboo, Dance!) */}
