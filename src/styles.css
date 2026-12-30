@@ -3482,6 +3482,163 @@ button:focus-visible {
   transition-duration: 0.01ms !important;
 }
 
+
+/* ==========================================================================
+   Free Draw Gallery, Auto-Save Bar & Tool Styles (Pencil / Pen / Brush)
+   ========================================================================== */
+
+.draw-top-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.draw-file-buttons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.draw-action-btn {
+  min-height: 44px;
+  padding: 8px 16px;
+  font-size: 0.96rem;
+}
+
+.draw-save-badge {
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-warm);
+  border: 2px solid var(--border-soft);
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.draw-save-badge.is-flashing {
+  background: #E8F8F0;
+  border-color: #9FDAB9;
+  color: #1F6B43;
+}
+
+.draw-tool-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.draw-style-btn {
+  min-height: 46px;
+  padding: 0 13px;
+  font-size: 0.94rem;
+}
+
+.draw-style-btn.is-active {
+  background: #FFF4D6;
+  border-color: #E5A900;
+  color: #5C3D00;
+  box-shadow: 0 4px 10px rgba(229, 169, 0, 0.2);
+}
+
+.gallery-modal-card {
+  width: min(760px, 94vw);
+  max-height: 82vh;
+  background: #FFFFFF;
+  border-radius: var(--radius-xl);
+  padding: 22px;
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow: hidden;
+}
+
+.gallery-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gallery-modal-title {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 900;
+}
+
+.gallery-empty {
+  margin: 24px 0;
+  text-align: center;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 14px;
+  overflow-y: auto;
+  padding: 2px 4px 6px;
+}
+
+.gallery-item {
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  border: 3px solid var(--border-soft);
+  background: var(--bg-cream);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.gallery-item:active {
+  transform: scale(0.97);
+}
+
+.gallery-item.is-current {
+  border-color: #4CB963;
+  box-shadow: 0 6px 16px rgba(76, 185, 99, 0.22);
+}
+
+.gallery-thumb {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: #FFFFFF;
+  display: block;
+}
+
+.gallery-item-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 10px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.gallery-delete-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #FFECEB;
+  color: #B93834;
+  font-size: 0.82rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { BRUSH_SIZES, DRAW_COLORS } from "../../../data/learningData.js";
 import { useDrawingCanvas } from "../../../hooks/useDrawingCanvas.js";
 import { playGentleChime, playTone } from "../../../utils/audio.js";
@@ -7,20 +7,115 @@ import { EraserIcon, TrashIcon } from "../../ui/Icons.jsx";
 import ColorPalette from "./ColorPalette.jsx";
 import BrushPicker from "./BrushPicker.jsx";
 
-const STORAGE_KEY_DRAWING = "edu-help-drawing-v1";
+const LEGACY_STORAGE_KEY = "edu-help-drawing-v1";
+const GALLERY_STORAGE_KEY = "edu-help-drawings-v1";
+const MAX_SAVED_DRAWINGS = 16;
+
+const DRAW_TOOLS = [
+  { id: "pencil", label: "Pencil", icon: "✏️" },
+  { id: "pen", label: "Pen", icon: "🖊️" },
+  { id: "brush", label: "Brush", icon: "🖌️" }
+];
+
+function createDrawingId() {
+  return `draw-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+function formatSavedTime(ts) {
+  try {
+    return new Date(ts).toLocaleString(undefined, {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit"
+    });
+  } catch (_) {
+    return "Saved";
+  }
+}
+
+function loadGallery() {
+  try {
+    const raw = localStorage.getItem(GALLERY_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+    // One-time migration from the old single-drawing storage key.
+    const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (legacy) {
+      return [{ id: createDrawingId(), dataUrl: legacy, updatedAt: Date.now() }];
+    }
+  } catch (_) {}
+  return [];
+}
+
+function persistGallery(list) {
+  try {
+    localStorage.setItem(GALLERY_STORAGE_KEY, JSON.stringify(list));
+  } catch (_) {
+    // If storage is nearly full, trim the oldest drawing and retry once.
+    try {
+      if (list.length > 1) {
+        localStorage.setItem(GALLERY_STORAGE_KEY, JSON.stringify(list.slice(0, -1)));
+      }
+    } catch (_) {}
+  }
+}
 
 export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast }) {
+  const [gallery, setGallery] = useState(() => loadGallery());
+  const [activeId, setActiveId] = useState(() => {
+    const initial = loadGallery();
+    return initial[0]?.id || createDrawingId();
+  });
   const [drawColor, setDrawColor] = useState(DRAW_COLORS[0].value);
   const [brushSize, setBrushSize] = useState(BRUSH_SIZES[1].size);
-  const [isEraser, setIsEraser] = useState(false);
+  const [tool, setTool] = useState("pen");
   const [showClearModal, setShowClearModal] = useState(false);
+  const [showGallery, setShowGallery] = useState(false);
+  const [savedNotice, setSavedNotice] = useState(false);
 
-  const { canvasRef, hasDrawing, clearCanvas, canvasProps } = useDrawingCanvas({
-    storageKey: STORAGE_KEY_DRAWING,
-    color: drawColor,
-    brushSize,
-    isEraser
-  });
+  const initialDrawing = gallery.find((d) => d.id === activeId)?.dataUrl || null;
+
+  const saveSnapshot = useCallback(
+    (dataUrl, targetId = activeId) => {
+      if (!dataUrl) return;
+      setGallery((prev) => {
+        const now = Date.now();
+        const existing = prev.find((d) => d.id === targetId);
+        let next;
+        if (existing) {
+          next = [
+            { ...existing, dataUrl, updatedAt: now },
+            ...prev.filter((d) => d.id !== targetId)
+          ];
+        } else {
+          next = [{ id: targetId, dataUrl, updatedAt: now }, ...prev];
+        }
+        next = next.slice(0, MAX_SAVED_DRAWINGS);
+        persistGallery(next);
+        return next;
+      });
+      setSavedNotice(true);
+    },
+    [activeId]
+  );
+
+  const { canvasRef, hasDrawing, clearCanvas, loadDataUrl, exportDataUrl, canvasProps } =
+    useDrawingCanvas({
+      initialDataUrl: initialDrawing,
+      color: drawColor,
+      brushSize,
+      tool,
+      onStrokeEnd: (dataUrl) => saveSnapshot(dataUrl, activeId)
+    });
+
+  useEffect(() => {
+    if (!savedNotice) return undefined;
+    const t = window.setTimeout(() => setSavedNotice(false), 1800);
+    return () => window.clearTimeout(t);
+  }, [savedNotice]);
 
   useEffect(() => {
     if (requestClearSignal > 0) setShowClearModal(true);
@@ -29,13 +124,92 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
   const handleConfirmClear = () => {
     setShowClearModal(false);
     clearCanvas();
+    setGallery((prev) => {
+      const next = prev.filter((d) => d.id !== activeId);
+      persistGallery(next);
+      return next;
+    });
     playGentleChime(soundEnabled);
     onToast("Fresh page ready!");
   };
 
+  const handleNewDrawing = () => {
+    if (hasDrawing) {
+      const currentUrl = exportDataUrl();
+      if (currentUrl) saveSnapshot(currentUrl, activeId);
+    }
+    const nextId = createDrawingId();
+    setActiveId(nextId);
+    clearCanvas();
+    playGentleChime(soundEnabled);
+    onToast("New blank page ready!");
+  };
+
+  const handleOpenDrawing = (entry) => {
+    if (hasDrawing && activeId !== entry.id) {
+      const currentUrl = exportDataUrl();
+      if (currentUrl) saveSnapshot(currentUrl, activeId);
+    }
+    setActiveId(entry.id);
+    loadDataUrl(entry.dataUrl);
+    setShowGallery(false);
+    playGentleChime(soundEnabled);
+    onToast("Drawing opened — keep creating!");
+  };
+
+  const handleDeleteDrawing = (e, entryId) => {
+    e.stopPropagation();
+    setGallery((prev) => {
+      const next = prev.filter((d) => d.id !== entryId);
+      persistGallery(next);
+      return next;
+    });
+    if (entryId === activeId) {
+      setActiveId(createDrawingId());
+      clearCanvas();
+    }
+    playTone(soundEnabled, 392, 0.12, 0, 0.08);
+  };
+
+  const isEraser = tool === "eraser";
+
   return (
     <section id="view-draw" className="view view-draw active" aria-label="Free draw board">
       <div className="draw-layout">
+        <div className="draw-top-actions" aria-label="Drawing file controls">
+          <div className="draw-file-buttons">
+            <button
+              id="btn-new-drawing"
+              type="button"
+              className="pill-btn draw-action-btn"
+              onClick={handleNewDrawing}
+            >
+              <span aria-hidden="true">＋</span>
+              <span>New Drawing</span>
+            </button>
+
+            <button
+              id="btn-open-gallery"
+              type="button"
+              className="pill-btn draw-action-btn"
+              onClick={() => {
+                if (hasDrawing) {
+                  const currentUrl = exportDataUrl();
+                  if (currentUrl) saveSnapshot(currentUrl, activeId);
+                }
+                setShowGallery(true);
+              }}
+            >
+              <span aria-hidden="true">🖼️</span>
+              <span>My Drawings ({gallery.length})</span>
+            </button>
+          </div>
+
+          <span className={`draw-save-badge${savedNotice ? " is-flashing" : ""}`}>
+            {hasDrawing ? (savedNotice ? "✓ Saved" : "Auto-saved") : "Blank page"}
+          </span>
+        </div>
+
         <div className="canvas-frame">
           <canvas ref={canvasRef} id="draw-canvas" aria-label="Drawing board" {...canvasProps} />
           <div
@@ -54,12 +228,31 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
             disabled={isEraser}
             onSelect={(value) => {
               setDrawColor(value);
-              setIsEraser(false);
+              if (isEraser) setTool("pen");
               playTone(soundEnabled, 659.25, 0.1, 0, 0.08);
             }}
           />
 
           <div className="draw-tools-group">
+            <div className="draw-tool-pills" role="group" aria-label="Drawing style">
+              {DRAW_TOOLS.map((t) => (
+                <button
+                  key={t.id}
+                  id={`btn-tool-${t.id}`}
+                  type="button"
+                  className={`tool-btn draw-style-btn${tool === t.id ? " is-active" : ""}`}
+                  aria-pressed={tool === t.id}
+                  onClick={() => {
+                    setTool(t.id);
+                    playTone(soundEnabled, 587.33, 0.1, 0, 0.08);
+                  }}
+                >
+                  <span aria-hidden="true">{t.icon}</span>
+                  <span>{t.label}</span>
+                </button>
+              ))}
+            </div>
+
             <BrushPicker
               sizes={BRUSH_SIZES}
               selectedSize={brushSize}
@@ -76,7 +269,7 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
               aria-pressed={isEraser}
               aria-label="Eraser"
               onClick={() => {
-                setIsEraser((prev) => !prev);
+                setTool((prev) => (prev === "eraser" ? "pen" : "eraser"));
                 playTone(soundEnabled, 493.88, 0.1, 0, 0.08);
               }}
             >
@@ -98,10 +291,74 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
         </div>
       </div>
 
+      {showGallery && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Saved drawings"
+          onClick={() => setShowGallery(false)}
+        >
+          <div className="gallery-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="gallery-modal-header">
+              <h2 className="gallery-modal-title">My Saved Drawings</h2>
+              <button
+                type="button"
+                className="audio-close-btn"
+                onClick={() => setShowGallery(false)}
+              >
+                Done
+              </button>
+            </div>
+
+            {gallery.length === 0 ? (
+              <p className="gallery-empty">
+                No saved drawings yet — start doodling and we&apos;ll save it automatically!
+              </p>
+            ) : (
+              <div className="gallery-grid">
+                {gallery.map((entry) => (
+                  <div
+                    key={entry.id}
+                    className={`gallery-item${entry.id === activeId ? " is-current" : ""}`}
+                    onClick={() => handleOpenDrawing(entry)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        handleOpenDrawing(entry);
+                      }
+                    }}
+                  >
+                    <img
+                      src={entry.dataUrl}
+                      alt={`Saved drawing from ${formatSavedTime(entry.updatedAt)}`}
+                      className="gallery-thumb"
+                    />
+                    <div className="gallery-item-meta">
+                      <span>{entry.id === activeId ? "Editing now" : formatSavedTime(entry.updatedAt)}</span>
+                      <button
+                        type="button"
+                        className="gallery-delete-btn"
+                        aria-label="Delete drawing"
+                        onClick={(e) => handleDeleteDrawing(e, entry.id)}
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       <ConfirmModal
         open={showClearModal}
-        title="Start a fresh page?"
-        message="This will erase the current drawing."
+        title="Erase this page?"
+        message="This will clear the current drawing. You can also tap New Drawing to keep it saved."
         cancelLabel="Keep Drawing"
         confirmLabel="Erase Page"
         onCancel={() => setShowClearModal(false)}

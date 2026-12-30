@@ -2,9 +2,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
  * Reusable high-DPI pointer drawing canvas hook with orientation-safe resizing,
- * continuous smooth strokes (mouse, trackpad, finger, stylus), and localStorage persistence.
+ * continuous smooth strokes (mouse, trackpad, finger, stylus),
+ * distinct tool styles (pencil, pen, brush, eraser), and auto-save callbacks.
  */
-export function useDrawingCanvas({ storageKey, color, brushSize, isEraser }) {
+export function useDrawingCanvas({
+  initialDataUrl = null,
+  color,
+  brushSize,
+  tool = "pen",
+  onStrokeEnd
+}) {
   const canvasRef = useRef(null);
   const isDrawingRef = useRef(false);
   const activePointerIdRef = useRef(null);
@@ -12,16 +19,25 @@ export function useDrawingCanvas({ storageKey, color, brushSize, isEraser }) {
   const hasDrawingRef = useRef(false);
   const dprRef = useRef(1);
 
-  const [hasDrawing, setHasDrawing] = useState(false);
+  const [hasDrawing, setHasDrawing] = useState(Boolean(initialDataUrl));
 
-  const styleRef = useRef({ color, brushSize, isEraser });
+  const styleRef = useRef({ color, brushSize, tool });
   useEffect(() => {
-    styleRef.current = { color, brushSize, isEraser };
-  }, [color, brushSize, isEraser]);
+    styleRef.current = { color, brushSize, tool };
+  }, [color, brushSize, tool]);
+
+  const onStrokeEndRef = useRef(onStrokeEnd);
+  useEffect(() => {
+    onStrokeEndRef.current = onStrokeEnd;
+  }, [onStrokeEnd]);
+
+  const initialUrlRef = useRef(initialDataUrl);
 
   const fillWhite = useCallback((canvas, ctx) => {
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
     ctx.fillStyle = "#FFFFFF";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.restore();
@@ -42,6 +58,8 @@ export function useDrawingCanvas({ storageKey, color, brushSize, isEraser }) {
       const dy = (rect.height - drawH) / 2;
       ctx.save();
       ctx.setTransform(dprRef.current, 0, 0, dprRef.current, 0, 0);
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
       ctx.drawImage(img, dx, dy, drawW, drawH);
       ctx.restore();
       hasDrawingRef.current = true;
@@ -51,7 +69,7 @@ export function useDrawingCanvas({ storageKey, color, brushSize, isEraser }) {
   }, []);
 
   const resizeCanvas = useCallback(
-    (restoreFromStorage) => {
+    (restoreInitial) => {
       const canvas = canvasRef.current;
       if (!canvas) return;
       const rect = canvas.getBoundingClientRect();
@@ -75,18 +93,13 @@ export function useDrawingCanvas({ storageKey, color, brushSize, isEraser }) {
 
       if (snapshot) {
         drawDataUrlContained(snapshot);
-      } else if (restoreFromStorage && storageKey) {
-        try {
-          const saved = localStorage.getItem(storageKey);
-          if (saved) drawDataUrlContained(saved);
-        } catch (_) {}
+      } else if (restoreInitial && initialUrlRef.current) {
+        drawDataUrlContained(initialUrlRef.current);
       }
     },
-    [drawDataUrlContained, fillWhite, storageKey]
+    [drawDataUrlContained, fillWhite]
   );
 
-  // Native pointer + touch listeners directly on the canvas so dragging never drops
-  // or gets cancelled prematurely by synthetic events or passive touch scrolling.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -99,13 +112,38 @@ export function useDrawingCanvas({ storageKey, color, brushSize, isEraser }) {
     };
 
     const configureCtx = (ctx) => {
-      const { color: c, brushSize: size, isEraser: erasing } = styleRef.current;
+      const { color: c, brushSize: size, tool: activeTool } = styleRef.current;
       ctx.setTransform(dprRef.current, 0, 0, dprRef.current, 0, 0);
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
-      ctx.strokeStyle = erasing ? "#FFFFFF" : c;
-      ctx.fillStyle = erasing ? "#FFFFFF" : c;
-      ctx.lineWidth = erasing ? size * 1.65 : size;
+      ctx.shadowBlur = 0;
+
+      if (activeTool === "eraser") {
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = "#FFFFFF";
+        ctx.fillStyle = "#FFFFFF";
+        ctx.lineWidth = size * 1.65;
+      } else if (activeTool === "pencil") {
+        // Fine, gently textured graphite-like pencil stroke
+        ctx.globalAlpha = 0.7;
+        ctx.strokeStyle = c;
+        ctx.fillStyle = c;
+        ctx.lineWidth = Math.max(2, size * 0.4);
+      } else if (activeTool === "brush") {
+        // Wide, soft painterly brush stroke
+        ctx.globalAlpha = 0.85;
+        ctx.strokeStyle = c;
+        ctx.fillStyle = c;
+        ctx.lineWidth = size * 1.38;
+        ctx.shadowColor = c;
+        ctx.shadowBlur = Math.max(3, size * 0.25);
+      } else {
+        // Crisp, smooth solid ink pen
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = c;
+        ctx.fillStyle = c;
+        ctx.lineWidth = Math.max(3, size * 0.65);
+      }
     };
 
     const handlePointerDown = (e) => {
@@ -119,10 +157,12 @@ export function useDrawingCanvas({ storageKey, color, brushSize, isEraser }) {
       lastPointRef.current = pt;
 
       const ctx = canvas.getContext("2d");
+      ctx.save();
       configureCtx(ctx);
       ctx.beginPath();
       ctx.arc(pt.x, pt.y, ctx.lineWidth / 2, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
 
       if (!hasDrawingRef.current) {
         hasDrawingRef.current = true;
@@ -143,11 +183,22 @@ export function useDrawingCanvas({ storageKey, color, brushSize, isEraser }) {
       const last = lastPointRef.current || pt;
 
       const ctx = canvas.getContext("2d");
+      ctx.save();
       configureCtx(ctx);
       ctx.beginPath();
       ctx.moveTo(last.x, last.y);
       ctx.lineTo(pt.x, pt.y);
       ctx.stroke();
+
+      // Extra subtle grain stipple for pencil feel
+      if (styleRef.current.tool === "pencil") {
+        ctx.globalAlpha = 0.28;
+        ctx.beginPath();
+        ctx.moveTo(last.x + 1.2, last.y - 0.8);
+        ctx.lineTo(pt.x + 1.2, pt.y - 0.8);
+        ctx.stroke();
+      }
+      ctx.restore();
 
       lastPointRef.current = pt;
     };
@@ -157,9 +208,9 @@ export function useDrawingCanvas({ storageKey, color, brushSize, isEraser }) {
       isDrawingRef.current = false;
       activePointerIdRef.current = null;
       lastPointRef.current = null;
-      if (storageKey) {
+      if (onStrokeEndRef.current) {
         try {
-          localStorage.setItem(storageKey, canvas.toDataURL("image/png"));
+          onStrokeEndRef.current(canvas.toDataURL("image/png"));
         } catch (_) {}
       }
     };
@@ -193,7 +244,7 @@ export function useDrawingCanvas({ storageKey, color, brushSize, isEraser }) {
       canvas.removeEventListener("touchmove", preventTouchScroll);
       window.removeEventListener("resize", handleResize);
     };
-  }, [resizeCanvas, storageKey]);
+  }, [resizeCanvas]);
 
   const clearCanvas = useCallback(() => {
     const canvas = canvasRef.current;
@@ -202,17 +253,40 @@ export function useDrawingCanvas({ storageKey, color, brushSize, isEraser }) {
     }
     hasDrawingRef.current = false;
     setHasDrawing(false);
-    if (storageKey) {
-      try {
-        localStorage.removeItem(storageKey);
-      } catch (_) {}
+  }, [fillWhite]);
+
+  const loadDataUrl = useCallback(
+    (dataUrl) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      fillWhite(canvas, canvas.getContext("2d"));
+      if (dataUrl) {
+        hasDrawingRef.current = false;
+        drawDataUrlContained(dataUrl);
+      } else {
+        hasDrawingRef.current = false;
+        setHasDrawing(false);
+      }
+    },
+    [drawDataUrlContained, fillWhite]
+  );
+
+  const exportDataUrl = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !hasDrawingRef.current) return null;
+    try {
+      return canvas.toDataURL("image/png");
+    } catch (_) {
+      return null;
     }
-  }, [fillWhite, storageKey]);
+  }, []);
 
   return {
     canvasRef,
     hasDrawing,
     clearCanvas,
+    loadDataUrl,
+    exportDataUrl,
     canvasProps: {}
   };
 }
