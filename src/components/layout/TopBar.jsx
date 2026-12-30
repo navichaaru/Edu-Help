@@ -28,11 +28,14 @@ export default function TopBar({
   onTestVoice,
   parentLockEnabled,
   onToggleParentLock,
+  reduceMotion,
+  onToggleReduceMotion,
   fullscreenSupported,
   isFullscreen,
   onToggleFullscreen,
   onHoldHint,
   onGoHome,
+  onExitToLanding,
   onToggleSound,
   onReset
 }) {
@@ -163,10 +166,16 @@ export default function TopBar({
             </span>
           </button>
         ) : (
-          <div id="brand-mark" className="brand-mark">
+          <button
+            id="brand-mark"
+            type="button"
+            className="brand-mark brand-mark-btn"
+            aria-label="Back to Welcome page"
+            onClick={onExitToLanding}
+          >
             <img src="./favicon.svg" alt="" className="brand-logo" width="36" height="36" />
             <span className="brand-title">edu-help</span>
-          </div>
+          </button>
         )}
       </div>
 
@@ -231,9 +240,12 @@ export default function TopBar({
             speechSupported={speechSupported}
             parentLockEnabled={parentLockEnabled}
             onToggleParentLock={onToggleParentLock}
+            reduceMotion={reduceMotion}
+            onToggleReduceMotion={onToggleReduceMotion}
             fullscreenSupported={fullscreenSupported}
             isFullscreen={isFullscreen}
             onToggleFullscreen={onToggleFullscreen}
+            onExitToLanding={onExitToLanding}
           />
         </div>
 

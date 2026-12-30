@@ -22,9 +22,12 @@ export default function AudioSettingsPopover({
   speechSupported,
   parentLockEnabled,
   onToggleParentLock,
+  reduceMotion,
+  onToggleReduceMotion,
   fullscreenSupported,
   isFullscreen,
-  onToggleFullscreen
+  onToggleFullscreen,
+  onExitToLanding
 }) {
   const popoverRef = useRef(null);
 
@@ -165,6 +168,18 @@ export default function AudioSettingsPopover({
           </button>
         </div>
 
+        <div className="audio-label-row">
+          <span className="audio-label">Reduce Motion</span>
+          <button
+            type="button"
+            className={`mini-toggle-btn${reduceMotion ? " active" : ""}`}
+            aria-pressed={reduceMotion}
+            onClick={onToggleReduceMotion}
+          >
+            {reduceMotion ? "On" : "Off"}
+          </button>
+        </div>
+
         {fullscreenSupported && (
           <div className="audio-label-row">
             <span className="audio-label">Fullscreen</span>
@@ -178,6 +193,17 @@ export default function AudioSettingsPopover({
             </button>
           </div>
         )}
+
+        <button
+          type="button"
+          className="exit-landing-btn"
+          onClick={() => {
+            onClose();
+            onExitToLanding?.();
+          }}
+        >
+          Exit to Welcome Page
+        </button>
 
         <p className="parent-tip">
           Tip: For extra lock on tablets, use iPad Guided Access or Android Screen Pinning.
