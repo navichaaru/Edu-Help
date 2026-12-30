@@ -189,7 +189,7 @@ const HOME_ACTIVITIES = [
   },
   {
     id: "baskets",
-    label: "Color Baskets",
+    label: "Basket",
     cardClassName: "card-baskets",
     artClassName: "home-art-icon",
     artwork: <PictureArt picture="🧺" icon="color_red" size="home" />

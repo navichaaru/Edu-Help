@@ -91,7 +91,7 @@ const ACTIVITY_TITLES = {
   misty: "Misty Window",
   peekaboo: "Peekaboo House",
   xylophone: "My First Xylophone",
-  baskets: "Color Baskets",
+  baskets: "Basket",
   playground: "Tap Anywhere"
 };
 
@@ -433,6 +433,12 @@ export default function App() {
             playTone(soundEnabled, 523.25, 0.12, 0, 0.09);
             navigateTo("home");
           }}
+          onExitToLanding={() => {
+            hideToast();
+            cancelSpeech();
+            setHasEntered(false);
+            setView("home");
+          }}
           onToggleSound={() => {
             setSoundEnabled((prev) => {
               const next = !prev;
@@ -449,6 +455,12 @@ export default function App() {
         {showLanding && (
           <LandingView
             onEnter={() => handleEnterWorld(false)}
+            onEnterActivity={(activityId) => {
+              unlockAudio();
+              playGentleChime(soundEnabled);
+              setHasEntered(true);
+              navigateTo(activityId);
+            }}
             onEnterFullscreen={() => handleEnterWorld(true)}
             fullscreenSupported={fullscreenSupported}
           />

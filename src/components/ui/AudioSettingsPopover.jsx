@@ -26,7 +26,8 @@ export default function AudioSettingsPopover({
   onToggleReduceMotion,
   fullscreenSupported,
   isFullscreen,
-  onToggleFullscreen
+  onToggleFullscreen,
+  onExitToLanding
 }) {
   const popoverRef = useRef(null);
 
@@ -192,6 +193,17 @@ export default function AudioSettingsPopover({
             </button>
           </div>
         )}
+
+        <button
+          type="button"
+          className="exit-landing-btn"
+          onClick={() => {
+            onClose();
+            onExitToLanding?.();
+          }}
+        >
+          Exit to Welcome Page
+        </button>
 
         <p className="parent-tip">
           Tip: For extra lock on tablets, use iPad Guided Access or Android Screen Pinning.
