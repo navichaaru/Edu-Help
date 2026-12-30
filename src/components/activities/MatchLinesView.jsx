@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { CATEGORIES, LETTERS, NUMBERS, SHAPES } from "../../data/learningData.js";
 import { playCelebration, playGentleChime, playTone } from "../../utils/audio.js";
-import { ShapeGraphic, SvgIcon } from "../ui/Illustration.jsx";
+import { PictureArt, ShapeGraphic, SvgIcon } from "../ui/Illustration.jsx";
 
 const THEMES = [
   { id: "pictures", label: "Pictures" },
@@ -66,8 +66,8 @@ function buildPairs(themeId) {
       id: it.id,
       color: it.color,
       spoken: `${it.name} matches ${it.name}!`,
-      left: { type: "icon", icon: it.icon, label: it.name },
-      right: { type: "icon", icon: it.icon, label: it.name }
+      left: { type: "picture", picture: it.picture, icon: it.icon, label: it.name },
+      right: { type: "picture", picture: it.picture, icon: it.icon, label: it.name }
     }));
 }
 
@@ -103,6 +103,13 @@ function renderNodeContent(node) {
             <SvgIcon name={node.icon} />
           </span>
         ))}
+      </div>
+    );
+  }
+  if (node.type === "picture") {
+    return (
+      <div className="match-node-art">
+        <PictureArt picture={node.picture} icon={node.icon} size="md" />
       </div>
     );
   }

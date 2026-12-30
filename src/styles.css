@@ -1385,6 +1385,33 @@ button:focus-visible {
   letter-spacing: -0.02em;
 }
 
+.picture-art {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  user-select: none;
+  -webkit-user-select: none;
+  filter: drop-shadow(0 6px 12px rgba(45, 53, 64, 0.14));
+}
+
+.picture-art-lg {
+  font-size: clamp(6.5rem, 15vw, 10.5rem);
+}
+
+.picture-art-md {
+  font-size: clamp(3.6rem, 7vw, 5.2rem);
+}
+
+.picture-art-sm {
+  font-size: 1.9rem;
+  filter: none;
+}
+
+.picture-art-home {
+  font-size: 4rem;
+}
+
 /* ==========================================================================
    Shared Game Board (FindMatchGame & ShapeDragGame)
    ========================================================================== */

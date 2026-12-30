@@ -5,7 +5,7 @@ import ActivityStage from "../ui/ActivityStage.jsx";
 import ModeToggle from "../ui/ModeToggle.jsx";
 import PickerRail from "../ui/PickerRail.jsx";
 import TapHint from "../ui/TapHint.jsx";
-import { SvgIcon } from "../ui/Illustration.jsx";
+import { PictureArt } from "../ui/Illustration.jsx";
 import FindMatchGame from "./games/FindMatchGame.jsx";
 
 /**
@@ -56,7 +56,7 @@ export default function CategoryView({
           renderOption={(opt) => (
             <>
               <div className="quiz-art">
-                <SvgIcon name={opt.icon} />
+                <PictureArt picture={opt.picture} icon={opt.icon} size="md" />
               </div>
               <span className="quiz-label">{opt.name}</span>
             </>
@@ -89,7 +89,9 @@ export default function CategoryView({
                 borderColor: entry.color,
                 color: entry.color
               })}
-              renderItem={(entry) => <SvgIcon name={entry.icon} />}
+              renderItem={(entry) => (
+                <PictureArt picture={entry.picture} icon={entry.icon} size="sm" />
+              )}
             />
           }
         >
@@ -107,7 +109,7 @@ export default function CategoryView({
             {...swipeHandlers}
           >
             <div className="category-art">
-              <SvgIcon name={item.icon} />
+              <PictureArt picture={item.picture} icon={item.icon} size="lg" />
             </div>
             <div className="category-info">
               <span className="category-name" style={{ color: item.color }}>
