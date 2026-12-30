@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { CATEGORIES } from "../../data/learningData.js";
 import { playCelebration, playGentleChime, playTone } from "../../utils/audio.js";
 import { SpeakerIcon } from "../ui/Icons.jsx";
-import { SvgIcon } from "../ui/Illustration.jsx";
+import { PictureArt } from "../ui/Illustration.jsx";
 
 function shuffle(arr) {
   const copy = [...arr];
@@ -118,7 +118,7 @@ export default function OddOneOutView({ resetToken, soundEnabled, onSpeak }) {
                 onClick={() => handleTap(opt)}
               >
                 <div className="quiz-art">
-                  <SvgIcon name={opt.icon} />
+                  <PictureArt picture={opt.picture} icon={opt.icon} size="md" />
                 </div>
                 <span className="quiz-label">{opt.name}</span>
               </button>

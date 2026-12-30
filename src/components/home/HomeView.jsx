@@ -1,6 +1,6 @@
 import React from "react";
 import ActivityCard from "./ActivityCard.jsx";
-import { SvgIcon } from "../ui/Illustration.jsx";
+import { SvgIcon, PictureArt } from "../ui/Illustration.jsx";
 
 const HOME_ACTIVITIES = [
   {
@@ -122,35 +122,35 @@ const HOME_ACTIVITIES = [
     label: "Animals",
     cardClassName: "card-animals",
     artClassName: "home-art-icon",
-    artwork: <SvgIcon name="lion" />
+    artwork: <PictureArt picture="🦁" icon="lion" size="home" />
   },
   {
     id: "vehicles",
     label: "Vehicles",
     cardClassName: "card-vehicles",
     artClassName: "home-art-icon",
-    artwork: <SvgIcon name="car" />
+    artwork: <PictureArt picture="🚗" icon="car" size="home" />
   },
   {
     id: "birds",
     label: "Birds",
     cardClassName: "card-birds",
     artClassName: "home-art-icon",
-    artwork: <SvgIcon name="parrot" />
+    artwork: <PictureArt picture="🦜" icon="parrot" size="home" />
   },
   {
     id: "fruits",
     label: "Fruits",
     cardClassName: "card-fruits",
     artClassName: "home-art-icon",
-    artwork: <SvgIcon name="apple" />
+    artwork: <PictureArt picture="🍎" icon="apple" size="home" />
   },
   {
     id: "vegetables",
     label: "Vegetables",
     cardClassName: "card-vegetables",
     artClassName: "home-art-icon",
-    artwork: <SvgIcon name="carrot" />
+    artwork: <PictureArt picture="🥕" icon="carrot" size="home" />
   },
   {
     id: "weather",

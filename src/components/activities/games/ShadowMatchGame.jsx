@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { playCelebration, playGentleChime, playTone } from "../../../utils/audio.js";
 import { SpeakerIcon } from "../../ui/Icons.jsx";
-import { SvgIcon } from "../../ui/Illustration.jsx";
+import { PictureArt } from "../../ui/Illustration.jsx";
 
 function shuffle(arr) {
   const copy = [...arr];
@@ -90,7 +90,7 @@ export default function ShadowMatchGame({ items, resetToken, soundEnabled, onSpe
 
         <div className={`shadow-stage${solved ? " revealed pop-animate" : ""}`}>
           <div className={`shadow-art${solved ? " shadow-revealed" : " shadow-silhouette"}`}>
-            <SvgIcon name={round.target.icon} />
+            <PictureArt picture={round.target.picture} icon={round.target.icon} size="md" />
           </div>
         </div>
       </div>
@@ -111,7 +111,7 @@ export default function ShadowMatchGame({ items, resetToken, soundEnabled, onSpe
               onClick={() => handleOptionClick(opt)}
             >
               <div className="quiz-art">
-                <SvgIcon name={opt.icon} />
+                <PictureArt picture={opt.picture} icon={opt.icon} size="md" />
               </div>
               <span className="quiz-label">{opt.name}</span>
             </button>

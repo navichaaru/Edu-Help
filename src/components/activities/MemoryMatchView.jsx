@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { CATEGORIES, SHAPES } from "../../data/learningData.js";
 import { playCelebration, playGentleChime, playTone } from "../../utils/audio.js";
-import { ShapeGraphic, SvgIcon } from "../ui/Illustration.jsx";
+import { PictureArt, ShapeGraphic } from "../ui/Illustration.jsx";
 
 function shuffle(arr) {
   const copy = [...arr];
@@ -39,7 +39,8 @@ function getThemePool(themeId) {
     color: it.color,
     bg: it.bg,
     type: "icon",
-    icon: it.icon
+    icon: it.icon,
+    picture: it.picture
   }));
 }
 
@@ -189,7 +190,7 @@ export default function MemoryMatchView({ resetToken, soundEnabled, onSpeak }) {
                     {card.type === "shape" ? (
                       <ShapeGraphic shapeId={card.shapeId} color={card.color} />
                     ) : (
-                      <SvgIcon name={card.icon} />
+                      <PictureArt picture={card.picture} icon={card.icon} size="md" />
                     )}
                   </div>
                   <span className="memory-card-label">{card.name}</span>
