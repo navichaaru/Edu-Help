@@ -58,10 +58,13 @@ export default function DoodlePlayStage({
   // Peekaboo state: hidden friend ids
   const [hiddenMap, setHiddenMap] = useState({});
 
-  // Musical ball state (percentage coords + velocity for gentle bounce)
-  const [ballPos, setBallPos] = useState({ x: 50, y: 24 });
-  const ballVelRef = useRef({ vx: 0.45, vy: 0 });
-  const ballPosRef = useRef({ x: 50, y: 24 });
+  // Musical ball state (percentage coords + gentle, controllable velocity in %/sec)
+  const [ballPos, setBallPos] = useState({ x: 50, y: 66 });
+  const ballVelRef = useRef({ vx: 0, vy: 0 });
+  const ballPosRef = useRef({ x: 50, y: 66 });
+  const ballDragMovedRef = useRef(false);
+  const ballLastDragRef = useRef(null);
+  const ballKickCooldownRef = useRef(0);
   const positionsRef = useRef(positions);
   useEffect(() => {
     positionsRef.current = positions;
@@ -129,61 +132,83 @@ export default function DoodlePlayStage({
     return () => window.clearInterval(timer);
   }, [activeMode, friends, soundEnabled, spawnEffect]);
 
-  // Musical ball physics loop (gentle gravity + bounce off walls & doodle friends!)
+  // Gentle, frame-rate independent musical ball physics (slow, floaty, settles calmly)
   useEffect(() => {
     if (activeMode !== "ball") return undefined;
     let rafId = null;
-    const tick = () => {
+    let lastTime = performance.now();
+    const FLOOR_Y = 72;
+    const GRAVITY = 28; // % per second^2 (soft balloon-like drop)
+
+    const tick = (now) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+
       if (draggingRef.current?.type !== "ball") {
         let { x, y } = ballPosRef.current;
         let { vx, vy } = ballVelRef.current;
-        vy += 0.22; // soft floaty gravity
-        x += vx;
-        y += vy;
+        const isMoving = Math.abs(vx) > 0.3 || Math.abs(vy) > 0.3 || y < FLOOR_Y - 0.2;
 
-        // Walls
-        if (x < 8) {
-          x = 8;
-          vx = Math.abs(vx) * 0.88;
-        } else if (x > 92) {
-          x = 92;
-          vx = -Math.abs(vx) * 0.88;
-        }
+        if (isMoving) {
+          vy += GRAVITY * dt;
+          x += vx * dt;
+          y += vy * dt;
 
-        // Floor
-        if (y > 76) {
-          y = 76;
-          vy = -Math.max(3.6, Math.abs(vy) * 0.82);
-          vx *= 0.98;
-          playTone(soundEnabled, 329.63, 0.1, 0, 0.06);
-        }
+          // Gentle air drag
+          vx *= Math.pow(0.86, dt * 6);
+          vy *= Math.pow(0.96, dt * 6);
 
-        // Ceiling
-        if (y < 14) {
-          y = 14;
-          vy = Math.abs(vy) * 0.7;
-        }
-
-        // Bounce off doodle friends!
-        friends.forEach((f, idx) => {
-          const fp = positionsRef.current[f.id];
-          if (!fp) return;
-          const dist = Math.hypot(x - fp.x, y - fp.y);
-          if (dist < 17) {
-            const nx = (x - fp.x) / Math.max(1, dist);
-            const ny = (y - fp.y) / Math.max(1, dist);
-            vx = nx * 2.2 + (Math.random() - 0.5) * 0.6;
-            vy = Math.min(-4.2, ny * 4.5);
-            x = fp.x + nx * 18;
-            y = fp.y + ny * 18;
-            triggerHop(f.id, idx === 0 ? 523.25 : 659.25);
-            spawnEffect(x, y, "★");
+          // Soft wall bounces
+          if (x < 8) {
+            x = 8;
+            vx = Math.abs(vx) * 0.6;
+          } else if (x > 92) {
+            x = 92;
+            vx = -Math.abs(vx) * 0.6;
           }
-        });
 
-        ballPosRef.current = { x, y };
-        ballVelRef.current = { vx, vy };
-        setBallPos({ x, y });
+          // Soft floor bounce that naturally slows down and rests
+          if (y >= FLOOR_Y) {
+            y = FLOOR_Y;
+            if (Math.abs(vy) > 8) {
+              vy = -vy * 0.52;
+              vx *= 0.8;
+              playTone(soundEnabled, 329.63, 0.08, 0, 0.05);
+            } else {
+              vy = 0;
+              vx *= 0.72;
+              if (Math.abs(vx) < 0.8) vx = 0;
+            }
+          }
+
+          // Soft ceiling
+          if (y < 14) {
+            y = 14;
+            vy = Math.abs(vy) * 0.45;
+          }
+
+          // Gentle nudge when ball meets a doodle friend (with cooldown)
+          const nowMs = Date.now();
+          if (nowMs - ballKickCooldownRef.current > 650) {
+            friends.forEach((f, idx) => {
+              const fp = positionsRef.current[f.id];
+              if (!fp) return;
+              const dist = Math.hypot(x - fp.x, y - fp.y);
+              if (dist < 15) {
+                ballKickCooldownRef.current = nowMs;
+                const nx = (x - fp.x) / Math.max(1, dist);
+                vx = Math.max(-18, Math.min(18, nx * 16));
+                vy = -22;
+                triggerHop(f.id, idx === 0 ? 523.25 : 659.25);
+                spawnEffect(x, y, "★");
+              }
+            });
+          }
+
+          ballPosRef.current = { x, y };
+          ballVelRef.current = { vx, vy };
+          setBallPos({ x, y });
+        }
       }
       rafId = requestAnimationFrame(tick);
     };
@@ -237,17 +262,33 @@ export default function DoodlePlayStage({
   const handleBallPointerDown = (e) => {
     e.stopPropagation();
     draggingRef.current = { type: "ball" };
-    ballVelRef.current = { vx: (Math.random() - 0.5) * 2.4, vy: -4.8 };
-    playTone(soundEnabled, 659.25, 0.12, 0, 0.1);
-    spawnEffect(ballPos.x, ballPos.y, "★");
+    ballDragMovedRef.current = false;
+    ballLastDragRef.current = { x: ballPosRef.current.x, y: ballPosRef.current.y, t: performance.now() };
+    ballVelRef.current = { vx: 0, vy: 0 };
+    playTone(soundEnabled, 659.25, 0.1, 0, 0.08);
   };
 
   const handleStagePointerMove = (e) => {
     if (!draggingRef.current) return;
     const pt = toPct(e.clientX, e.clientY);
     if (draggingRef.current.type === "ball") {
+      const prev = ballLastDragRef.current;
+      const now = performance.now();
+      if (prev) {
+        const dt = Math.max(0.016, (now - prev.t) / 1000);
+        if (Math.hypot(pt.x - prev.x, pt.y - prev.y) > 0.6) {
+          ballDragMovedRef.current = true;
+        }
+        // Smoothly cap toss velocity so the ball stays slow and controllable
+        const rawVx = (pt.x - prev.x) / dt;
+        const rawVy = (pt.y - prev.y) / dt;
+        ballVelRef.current = {
+          vx: Math.max(-28, Math.min(28, rawVx * 0.45)),
+          vy: Math.max(-28, Math.min(28, rawVy * 0.45))
+        };
+      }
+      ballLastDragRef.current = { x: pt.x, y: pt.y, t: now };
       ballPosRef.current = pt;
-      ballVelRef.current = { vx: 0, vy: 0 };
       setBallPos(pt);
     } else if (draggingRef.current.type === "friend") {
       const fId = draggingRef.current.id;
@@ -261,19 +302,24 @@ export default function DoodlePlayStage({
 
   const handleStagePointerUp = () => {
     if (draggingRef.current?.type === "ball") {
-      ballVelRef.current = { vx: (Math.random() - 0.5) * 2.6, vy: -4.5 };
+      // A gentle tap gives one soft upward hop; a drag releases gently
+      if (!ballDragMovedRef.current) {
+        ballVelRef.current = { vx: 0, vy: -26 };
+        spawnEffect(ballPosRef.current.x, ballPosRef.current.y, "★");
+      }
     }
     draggingRef.current = null;
+    ballLastDragRef.current = null;
   };
 
   const toggleMode = (mode) => {
     setActiveMode(mode);
     if (mode === "ball") {
-      ballPosRef.current = { x: 50, y: 20 };
-      ballVelRef.current = { vx: 1.2, vy: 0 };
-      setBallPos({ x: 50, y: 20 });
+      ballPosRef.current = { x: 50, y: 66 };
+      ballVelRef.current = { vx: 0, vy: 0 };
+      setBallPos({ x: 50, y: 66 });
       playGentleChime(soundEnabled);
-      if (onToast) onToast("Bounce the musical ball with your friends!");
+      if (onToast) onToast("Tap or drag the musical ball!");
     } else if (mode === "peekaboo") {
       const nextHidden = {};
       friends.forEach((f) => {
