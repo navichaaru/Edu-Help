@@ -3754,6 +3754,236 @@ button:focus-visible {
   cursor: pointer;
 }
 
+.draw-action-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.is-mirror-active {
+  background: #EDE9FE;
+  border-color: #A78BFA;
+  color: #5B21B6;
+}
+
+.draw-wake-btn {
+  background: linear-gradient(135deg, #FFF3B0 0%, #FFE066 100%);
+  border-color: #F2C94C;
+  color: #5C3D00;
+}
+
+.draw-stamp-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-warm);
+  border: 2px solid var(--border-soft);
+}
+
+.stamp-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  color: var(--text-main);
+  transition: transform 0.14s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.stamp-btn:active {
+  transform: scale(0.9);
+}
+
+.stamp-btn.is-active {
+  background: #FFFFFF;
+  color: #E59F00;
+  box-shadow: 0 3px 10px rgba(229, 159, 0, 0.28);
+  transform: scale(1.08);
+}
+
+.mirror-guide-vertical {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 0;
+  border-left: 3px dashed rgba(139, 92, 246, 0.42);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.mirror-guide-horizontal {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 0;
+  border-top: 3px dashed rgba(139, 92, 246, 0.42);
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* Scribumi-style living doodle friend play stage */
+.doodle-play-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background:
+    radial-gradient(circle at 20% 25%, rgba(255, 232, 163, 0.35) 0%, transparent 45%),
+    radial-gradient(circle at 80% 75%, rgba(186, 230, 253, 0.35) 0%, transparent 45%),
+    #FFFDF7;
+  touch-action: none;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.doodle-creature {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  transition: left 0.42s cubic-bezier(0.34, 1.56, 0.64, 1), top 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  animation: doodle-breathe 2.4s ease-in-out infinite;
+}
+
+.doodle-creature.is-hopping {
+  animation: doodle-hop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.doodle-sprite {
+  max-width: min(210px, 42vw);
+  max-height: min(210px, 38vh);
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 12px 18px rgba(45, 53, 64, 0.16));
+}
+
+.doodle-eyes {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: -14px;
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.doodle-eye {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  border: 3px solid #2D3540;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+  animation: doodle-blink 4s ease-in-out infinite;
+}
+
+.doodle-pupil {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #2D3540;
+  transform: translate(1px, 1px);
+}
+
+.doodle-feet {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-top: -10px;
+  pointer-events: none;
+}
+
+.doodle-foot {
+  width: 22px;
+  height: 14px;
+  border-radius: 999px;
+  background: #2D3540;
+}
+
+.doodle-foot-left {
+  animation: doodle-step-left 0.7s ease-in-out infinite;
+}
+
+.doodle-foot-right {
+  animation: doodle-step-right 0.7s ease-in-out infinite;
+}
+
+.doodle-sparkle {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 1.8rem;
+  color: #F59E0B;
+  pointer-events: none;
+  animation: doodle-sparkle-pop 0.85s ease-out forwards;
+}
+
+.doodle-play-bar {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px 8px 18px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.92);
+  border: 2px solid var(--border-soft);
+  box-shadow: 0 10px 24px rgba(45, 53, 64, 0.12);
+  max-width: 92%;
+}
+
+.doodle-play-hint {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+@keyframes doodle-breathe {
+  0%, 100% { transform: translate(-50%, -50%) scale(1, 1); }
+  50% { transform: translate(-50%, -52%) scale(1.03, 0.97); }
+}
+
+@keyframes doodle-hop {
+  0% { transform: translate(-50%, -50%) scale(1, 1); }
+  35% { transform: translate(-50%, -68%) scale(0.94, 1.08); }
+  70% { transform: translate(-50%, -48%) scale(1.08, 0.92); }
+  100% { transform: translate(-50%, -50%) scale(1, 1); }
+}
+
+@keyframes doodle-blink {
+  0%, 46%, 50%, 100% { transform: scaleY(1); }
+  48% { transform: scaleY(0.12); }
+}
+
+@keyframes doodle-step-left {
+  0%, 100% { transform: translateY(0) rotate(-6deg); }
+  50% { transform: translateY(-4px) rotate(6deg); }
+}
+
+@keyframes doodle-step-right {
+  0%, 100% { transform: translateY(-4px) rotate(6deg); }
+  50% { transform: translateY(0) rotate(-6deg); }
+}
+
+@keyframes doodle-sparkle-pop {
+  0% { transform: translate(-50%, -50%) scale(0.4) rotate(0deg); opacity: 1; }
+  100% { transform: translate(-50%, -85%) scale(1.35) rotate(65deg); opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

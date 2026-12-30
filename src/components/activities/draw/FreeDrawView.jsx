@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { BRUSH_SIZES, DRAW_COLORS } from "../../../data/learningData.js";
 import { useDrawingCanvas } from "../../../hooks/useDrawingCanvas.js";
 import { playGentleChime, playTone } from "../../../utils/audio.js";
@@ -15,6 +15,19 @@ const DRAW_TOOLS = [
   { id: "pencil", label: "Pencil", icon: "✏️" },
   { id: "pen", label: "Pen", icon: "🖊️" },
   { id: "brush", label: "Brush", icon: "🖌️" }
+];
+
+const STAMP_OPTIONS = [
+  { id: "dot", label: "Dot", symbol: "●" },
+  { id: "star", label: "Star", symbol: "★" },
+  { id: "heart", label: "Heart", symbol: "♥" },
+  { id: "flower", label: "Flower", symbol: "✿" }
+];
+
+const MIRROR_OPTIONS = [
+  { mode: 1, label: "Off" },
+  { mode: 2, label: "2×" },
+  { mode: 4, label: "4×" }
 ];
 
 function createDrawingId() {
@@ -41,7 +54,6 @@ function loadGallery() {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) return parsed;
     }
-    // One-time migration from the old single-drawing storage key.
     const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
     if (legacy) {
       return [{ id: createDrawingId(), dataUrl: legacy, updatedAt: Date.now() }];
@@ -54,7 +66,6 @@ function persistGallery(list) {
   try {
     localStorage.setItem(GALLERY_STORAGE_KEY, JSON.stringify(list));
   } catch (_) {
-    // If storage is nearly full, trim the oldest drawing and retry once.
     try {
       if (list.length > 1) {
         localStorage.setItem(GALLERY_STORAGE_KEY, JSON.stringify(list.slice(0, -1)));
@@ -72,9 +83,19 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
   const [drawColor, setDrawColor] = useState(DRAW_COLORS[0].value);
   const [brushSize, setBrushSize] = useState(BRUSH_SIZES[1].size);
   const [tool, setTool] = useState("pen");
+  const [stamp, setStamp] = useState(null);
+  const [mirrorMode, setMirrorMode] = useState(1);
   const [showClearModal, setShowClearModal] = useState(false);
   const [showGallery, setShowGallery] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+
+  // Scribumi-style "Wake Up" living doodle play state
+  const [awakeCutout, setAwakeCutout] = useState(null);
+  const [doodlePos, setDoodlePos] = useState({ x: 50, y: 50 });
+  const [doodleHop, setDoodleHop] = useState(false);
+  const [doodleSparkles, setDoodleSparkles] = useState([]);
+  const stageRef = useRef(null);
+  const draggingDoodleRef = useRef(false);
 
   const initialDrawing = gallery.find((d) => d.id === activeId)?.dataUrl || null;
 
@@ -102,14 +123,25 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
     [activeId]
   );
 
-  const { canvasRef, hasDrawing, clearCanvas, loadDataUrl, exportDataUrl, canvasProps } =
-    useDrawingCanvas({
-      initialDataUrl: initialDrawing,
-      color: drawColor,
-      brushSize,
-      tool,
-      onStrokeEnd: (dataUrl) => saveSnapshot(dataUrl, activeId)
-    });
+  const {
+    canvasRef,
+    hasDrawing,
+    canUndo,
+    undoLastStroke,
+    clearCanvas,
+    loadDataUrl,
+    exportDataUrl,
+    exportDoodleCutout,
+    canvasProps
+  } = useDrawingCanvas({
+    initialDataUrl: initialDrawing,
+    color: drawColor,
+    brushSize,
+    tool,
+    stamp,
+    mirrorMode,
+    onStrokeEnd: (dataUrl) => saveSnapshot(dataUrl, activeId)
+  });
 
   useEffect(() => {
     if (!savedNotice) return undefined;
@@ -120,6 +152,65 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
   useEffect(() => {
     if (requestClearSignal > 0) setShowClearModal(true);
   }, [requestClearSignal]);
+
+  const spawnSparkle = useCallback((xPct, yPct) => {
+    const id = `${Date.now()}-${Math.random()}`;
+    setDoodleSparkles((prev) => [...prev.slice(-10), { id, x: xPct, y: yPct }]);
+    window.setTimeout(() => {
+      setDoodleSparkles((prev) => prev.filter((s) => s.id !== id));
+    }, 900);
+  }, []);
+
+  const triggerHop = useCallback(() => {
+    setDoodleHop(false);
+    requestAnimationFrame(() => setDoodleHop(true));
+    playTone(soundEnabled, 523.25, 0.12, 0, 0.12);
+    playTone(soundEnabled, 783.99, 0.16, 0.08, 0.1);
+  }, [soundEnabled]);
+
+  const handleWakeUp = () => {
+    if (!hasDrawing) {
+      onToast("Draw a little doodle first!");
+      return;
+    }
+    const cutout = exportDoodleCutout();
+    if (!cutout) {
+      onToast("Draw a little doodle first!");
+      return;
+    }
+    setAwakeCutout(cutout);
+    setDoodlePos({ x: 50, y: 52 });
+    playGentleChime(soundEnabled);
+    onToast("Your drawing woke up! Tap to play!");
+  };
+
+  const handleStagePointerDown = (e) => {
+    if (!stageRef.current) return;
+    const rect = stageRef.current.getBoundingClientRect();
+    const xPct = Math.max(12, Math.min(88, ((e.clientX - rect.left) / rect.width) * 100));
+    const yPct = Math.max(18, Math.min(82, ((e.clientY - rect.top) / rect.height) * 100));
+    setDoodlePos({ x: xPct, y: yPct });
+    spawnSparkle(xPct, yPct);
+    triggerHop();
+  };
+
+  const handleDoodlePointerDown = (e) => {
+    e.stopPropagation();
+    draggingDoodleRef.current = true;
+    triggerHop();
+  };
+
+  const handleStagePointerMove = (e) => {
+    if (!draggingDoodleRef.current || !stageRef.current) return;
+    const rect = stageRef.current.getBoundingClientRect();
+    const xPct = Math.max(12, Math.min(88, ((e.clientX - rect.left) / rect.width) * 100));
+    const yPct = Math.max(18, Math.min(82, ((e.clientY - rect.top) / rect.height) * 100));
+    setDoodlePos({ x: xPct, y: yPct });
+  };
+
+  const handleStagePointerUp = () => {
+    draggingDoodleRef.current = false;
+  };
 
   const handleConfirmClear = () => {
     setShowClearModal(false);
@@ -171,7 +262,33 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
     playTone(soundEnabled, 392, 0.12, 0, 0.08);
   };
 
-  const isEraser = tool === "eraser";
+  const handleDownloadPng = () => {
+    const url = exportDataUrl();
+    if (!url) {
+      onToast("Draw something first to save!");
+      return;
+    }
+    const link = document.createElement("a");
+    link.download = `edu-help-drawing-${new Date().toISOString().slice(0, 10)}.png`;
+    link.href = url;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    playGentleChime(soundEnabled);
+    onToast("Picture saved!");
+  };
+
+  const cycleMirrorMode = () => {
+    const order = [1, 2, 4];
+    const next = order[(order.indexOf(mirrorMode) + 1) % order.length];
+    setMirrorMode(next);
+    playTone(soundEnabled, 659.25, 0.1, 0, 0.08);
+    if (next === 1) onToast("Mirror mode off");
+    else onToast(`Mirror mode ${next}× — draw on one side!`);
+  };
+
+  const isEraser = tool === "eraser" && !stamp;
+  const activeMirror = MIRROR_OPTIONS.find((m) => m.mode === mirrorMode) || MIRROR_OPTIONS[0];
 
   return (
     <section id="view-draw" className="view view-draw active" aria-label="Free draw board">
@@ -185,7 +302,7 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
               onClick={handleNewDrawing}
             >
               <span aria-hidden="true">＋</span>
-              <span>New Drawing</span>
+              <span>New</span>
             </button>
 
             <button
@@ -201,7 +318,52 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
               }}
             >
               <span aria-hidden="true">🖼️</span>
-              <span>My Drawings ({gallery.length})</span>
+              <span>Saved ({gallery.length})</span>
+            </button>
+
+            <button
+              id="btn-undo-draw"
+              type="button"
+              className="pill-btn draw-action-btn"
+              disabled={!canUndo}
+              onClick={() => {
+                if (undoLastStroke()) {
+                  playTone(soundEnabled, 440, 0.08, 0, 0.07);
+                }
+              }}
+            >
+              <span aria-hidden="true">↶</span>
+              <span>Undo</span>
+            </button>
+
+            <button
+              id="btn-mirror-draw"
+              type="button"
+              className={`pill-btn draw-action-btn${mirrorMode > 1 ? " is-mirror-active" : ""}`}
+              onClick={cycleMirrorMode}
+            >
+              <span aria-hidden="true">🦋</span>
+              <span>Mirror: {activeMirror.label}</span>
+            </button>
+
+            <button
+              id="btn-wake-doodle"
+              type="button"
+              className="pill-btn draw-action-btn draw-wake-btn"
+              onClick={handleWakeUp}
+            >
+              <span aria-hidden="true">✨</span>
+              <span>Wake Up!</span>
+            </button>
+
+            <button
+              id="btn-save-png"
+              type="button"
+              className="pill-btn draw-action-btn"
+              onClick={handleDownloadPng}
+            >
+              <span aria-hidden="true">↓</span>
+              <span>PNG</span>
             </button>
           </div>
 
@@ -212,13 +374,81 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
 
         <div className="canvas-frame">
           <canvas ref={canvasRef} id="draw-canvas" aria-label="Drawing board" {...canvasProps} />
+
+          {/* Mirror symmetry guide lines (non-blocking visual cue) */}
+          {mirrorMode >= 2 && (
+            <div className="mirror-guide-vertical" aria-hidden="true" />
+          )}
+          {mirrorMode === 4 && (
+            <div className="mirror-guide-horizontal" aria-hidden="true" />
+          )}
+
           <div
             id="canvas-empty-hint"
             className={`canvas-empty-hint${hasDrawing ? " hidden-hint" : ""}`}
             aria-hidden="true"
           >
-            Draw here with your finger!
+            {mirrorMode > 1
+              ? "Draw on one side to see the magic reflection!"
+              : "Draw here with your finger!"}
           </div>
+
+          {/* Scribumi-style living doodle friend play stage */}
+          {awakeCutout && (
+            <div
+              ref={stageRef}
+              className="doodle-play-stage"
+              role="region"
+              aria-label="Your doodle came to life! Tap anywhere to lead it over."
+              onPointerDown={handleStagePointerDown}
+              onPointerMove={handleStagePointerMove}
+              onPointerUp={handleStagePointerUp}
+              onPointerCancel={handleStagePointerUp}
+            >
+              {doodleSparkles.map((s) => (
+                <span
+                  key={s.id}
+                  className="doodle-sparkle"
+                  style={{ left: `${s.x}%`, top: `${s.y}%` }}
+                  aria-hidden="true"
+                >
+                  ✦
+                </span>
+              ))}
+
+              <div
+                className={`doodle-creature${doodleHop ? " is-hopping" : ""}`}
+                style={{ left: `${doodlePos.x}%`, top: `${doodlePos.y}%` }}
+                onPointerDown={handleDoodlePointerDown}
+                onAnimationEnd={() => setDoodleHop(false)}
+              >
+                <div className="doodle-eyes" aria-hidden="true">
+                  <span className="doodle-eye">
+                    <span className="doodle-pupil" />
+                  </span>
+                  <span className="doodle-eye">
+                    <span className="doodle-pupil" />
+                  </span>
+                </div>
+                <img src={awakeCutout} alt="Your drawing friend" className="doodle-sprite" draggable={false} />
+                <div className="doodle-feet" aria-hidden="true">
+                  <span className="doodle-foot doodle-foot-left" />
+                  <span className="doodle-foot doodle-foot-right" />
+                </div>
+              </div>
+
+              <div className="doodle-play-bar" onPointerDown={(e) => e.stopPropagation()}>
+                <span className="doodle-play-hint">Tap anywhere to lead your friend!</span>
+                <button
+                  type="button"
+                  className="pill-btn draw-action-btn"
+                  onClick={() => setAwakeCutout(null)}
+                >
+                  ✏️ Keep Drawing
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="draw-toolbar" aria-label="Drawing tools">
@@ -240,15 +470,36 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
                   key={t.id}
                   id={`btn-tool-${t.id}`}
                   type="button"
-                  className={`tool-btn draw-style-btn${tool === t.id ? " is-active" : ""}`}
-                  aria-pressed={tool === t.id}
+                  className={`tool-btn draw-style-btn${tool === t.id && !stamp ? " is-active" : ""}`}
+                  aria-pressed={tool === t.id && !stamp}
                   onClick={() => {
+                    setStamp(null);
                     setTool(t.id);
                     playTone(soundEnabled, 587.33, 0.1, 0, 0.08);
                   }}
                 >
                   <span aria-hidden="true">{t.icon}</span>
                   <span>{t.label}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="draw-stamp-pills" role="group" aria-label="Stamps">
+              {STAMP_OPTIONS.map((st) => (
+                <button
+                  key={st.id}
+                  id={`btn-stamp-${st.id}`}
+                  type="button"
+                  className={`stamp-btn${stamp === st.id ? " is-active" : ""}`}
+                  aria-label={`${st.label} stamp`}
+                  aria-pressed={stamp === st.id}
+                  title={`${st.label} stamp`}
+                  onClick={() => {
+                    setStamp((prev) => (prev === st.id ? null : st.id));
+                    playTone(soundEnabled, 783.99, 0.08, 0, 0.08);
+                  }}
+                >
+                  {st.symbol}
                 </button>
               ))}
             </div>
@@ -269,6 +520,7 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
               aria-pressed={isEraser}
               aria-label="Eraser"
               onClick={() => {
+                setStamp(null);
                 setTool((prev) => (prev === "eraser" ? "pen" : "eraser"));
                 playTone(soundEnabled, 493.88, 0.1, 0, 0.08);
               }}
@@ -358,7 +610,7 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
       <ConfirmModal
         open={showClearModal}
         title="Erase this page?"
-        message="This will clear the current drawing. You can also tap New Drawing to keep it saved."
+        message="This will clear the current drawing. You can also tap New to keep it saved."
         cancelLabel="Keep Drawing"
         confirmLabel="Erase Page"
         onCancel={() => setShowClearModal(false)}
