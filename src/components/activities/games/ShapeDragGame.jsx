@@ -3,26 +3,43 @@ import { SHAPES } from "../../../data/learningData.js";
 import { playCelebration, playGentleChime, playTone } from "../../../utils/audio.js";
 import { ShapeGraphic } from "../../ui/Illustration.jsx";
 
-function pickRound(count = 3) {
-  const shuffled = [...SHAPES].sort(() => Math.random() - 0.5).slice(0, count);
-  const trayOrder = [...shuffled].sort(() => Math.random() - 0.5);
-  return { slots: shuffled, tray: trayOrder };
+function shuffle(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
 }
 
 /**
- * Drag-and-drop Shape Sorter game.
- * Supports smooth finger/stylus/mouse dragging onto dashed silhouettes,
- * plus gentle tap-to-place fallback for tiny hands.
+ * Drag-and-drop Shape Sorter game with a non-repeating shuffle bag across all 12 shapes.
  */
 export default function ShapeDragGame({ soundEnabled, onSpeak, resetToken }) {
-  const [round, setRound] = useState(() => pickRound(3));
+  const bagRef = useRef([]);
+
+  const drawRound = (count = 3) => {
+    if (bagRef.current.length < count) {
+      bagRef.current = shuffle(SHAPES);
+    }
+    const slots = bagRef.current.slice(0, count);
+    bagRef.current = bagRef.current.slice(count);
+    let tray = shuffle(slots);
+    if (tray.length > 1 && tray.every((s, idx) => s.id === slots[idx].id)) {
+      [tray[0], tray[1]] = [tray[1], tray[0]];
+    }
+    return { slots, tray };
+  };
+
+  const [round, setRound] = useState(() => drawRound(3));
   const [matchedIds, setMatchedIds] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [dragState, setDragState] = useState(null);
   const slotRefs = useRef({});
 
   useEffect(() => {
-    setRound(pickRound(3));
+    bagRef.current = [];
+    setRound(drawRound(3));
     setMatchedIds([]);
     setSelectedId(null);
     setDragState(null);
@@ -147,7 +164,7 @@ export default function ShapeDragGame({ soundEnabled, onSpeak, resetToken }) {
           type="button"
           className="play-again-btn pop-animate"
           onClick={() => {
-            setRound(pickRound(3));
+            setRound(drawRound(3));
             setMatchedIds([]);
             setSelectedId(null);
             playGentleChime(soundEnabled);

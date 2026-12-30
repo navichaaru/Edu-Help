@@ -8,6 +8,13 @@ import PickerRail from "../ui/PickerRail.jsx";
 import TapHint from "../ui/TapHint.jsx";
 import { ShapeGraphic, SvgIcon } from "../ui/Illustration.jsx";
 import ShapeDragGame from "./games/ShapeDragGame.jsx";
+import FindMatchGame from "./games/FindMatchGame.jsx";
+
+const SHAPE_TABS = [
+  { id: "learn", label: "Learn" },
+  { id: "drag", label: "Drag & Drop" },
+  { id: "find", label: "Find Shape" }
+];
 
 export default function ShapesView({ index, resetToken, onChangeIndex, soundEnabled, onSpeak }) {
   const [mode, setMode] = useState("learn");
@@ -43,13 +50,32 @@ export default function ShapesView({ index, resetToken, onChangeIndex, soundEnab
 
   return (
     <div className="module-with-toggle">
-      <ModeToggle mode={mode} onChange={setMode} />
+      <ModeToggle mode={mode} onChange={setMode} tabs={SHAPE_TABS} />
 
-      {mode === "game" ? (
+      {mode === "drag" ? (
         <ShapeDragGame
           resetToken={resetToken}
           soundEnabled={soundEnabled}
           onSpeak={onSpeak}
+        />
+      ) : mode === "find" ? (
+        <FindMatchGame
+          items={SHAPES}
+          resetToken={resetToken}
+          soundEnabled={soundEnabled}
+          onSpeak={onSpeak}
+          getKey={(s) => s.id}
+          getPromptText={(t) => `Find the ${t.name}!`}
+          getSpokenPrompt={(t) => `Where is the ${t.name}? Tap the ${t.name}!`}
+          getSuccessSpeech={(t) => `Yay! That is a ${t.name}!`}
+          renderOption={(opt) => (
+            <>
+              <div className="quiz-art">
+                <ShapeGraphic shapeId={opt.id} color={opt.color} />
+              </div>
+              <span className="quiz-label">{opt.name}</span>
+            </>
+          )}
         />
       ) : (
         <ActivityStage

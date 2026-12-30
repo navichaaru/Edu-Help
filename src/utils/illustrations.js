@@ -553,6 +553,139 @@ const icons = {
   tile: wrap(`
     <polygon points="60,18 96,39 96,81 60,102 24,81 24,39" fill="#38BDF8" stroke="#0284C7" stroke-width="5"/>
     <polygon points="60,34 80,46 80,74 60,86 40,74 40,46" fill="#BAE6FD"/>
+  `),
+
+  /* ---------------- Colors (Paint Splashes) ---------------- */
+  color_red: wrap(`
+    <path d="M60 18 C78 18, 92 32, 92 48 C102 56, 102 74, 88 82 C84 96, 66 104, 52 96 C34 100, 18 86, 22 68 C14 52, 24 34, 40 32 C44 22, 52 18, 60 18 Z" fill="#E84A4A"/>
+    <circle cx="44" cy="48" r="7" fill="#FF9E9E" fill-opacity="0.7"/>
+  `),
+  color_blue: wrap(`
+    <path d="M60 18 C78 18, 92 32, 92 48 C102 56, 102 74, 88 82 C84 96, 66 104, 52 96 C34 100, 18 86, 22 68 C14 52, 24 34, 40 32 C44 22, 52 18, 60 18 Z" fill="#3B82D6"/>
+    <circle cx="44" cy="48" r="7" fill="#A5D4FF" fill-opacity="0.7"/>
+  `),
+  color_yellow: wrap(`
+    <path d="M60 18 C78 18, 92 32, 92 48 C102 56, 102 74, 88 82 C84 96, 66 104, 52 96 C34 100, 18 86, 22 68 C14 52, 24 34, 40 32 C44 22, 52 18, 60 18 Z" fill="#F4C430"/>
+    <circle cx="44" cy="48" r="7" fill="#FFF3B0" fill-opacity="0.8"/>
+  `),
+  color_green: wrap(`
+    <path d="M60 18 C78 18, 92 32, 92 48 C102 56, 102 74, 88 82 C84 96, 66 104, 52 96 C34 100, 18 86, 22 68 C14 52, 24 34, 40 32 C44 22, 52 18, 60 18 Z" fill="#3CA36B"/>
+    <circle cx="44" cy="48" r="7" fill="#9EE6BD" fill-opacity="0.7"/>
+  `),
+  color_orange: wrap(`
+    <path d="M60 18 C78 18, 92 32, 92 48 C102 56, 102 74, 88 82 C84 96, 66 104, 52 96 C34 100, 18 86, 22 68 C14 52, 24 34, 40 32 C44 22, 52 18, 60 18 Z" fill="#F2852C"/>
+    <circle cx="44" cy="48" r="7" fill="#FFD0A1" fill-opacity="0.75"/>
+  `),
+  color_purple: wrap(`
+    <path d="M60 18 C78 18, 92 32, 92 48 C102 56, 102 74, 88 82 C84 96, 66 104, 52 96 C34 100, 18 86, 22 68 C14 52, 24 34, 40 32 C44 22, 52 18, 60 18 Z" fill="#8A5CE6"/>
+    <circle cx="44" cy="48" r="7" fill="#D5C2FF" fill-opacity="0.75"/>
+  `),
+  color_pink: wrap(`
+    <path d="M60 18 C78 18, 92 32, 92 48 C102 56, 102 74, 88 82 C84 96, 66 104, 52 96 C34 100, 18 86, 22 68 C14 52, 24 34, 40 32 C44 22, 52 18, 60 18 Z" fill="#EB6CA0"/>
+    <circle cx="44" cy="48" r="7" fill="#FFC4DC" fill-opacity="0.75"/>
+  `),
+  color_brown: wrap(`
+    <path d="M60 18 C78 18, 92 32, 92 48 C102 56, 102 74, 88 82 C84 96, 66 104, 52 96 C34 100, 18 86, 22 68 C14 52, 24 34, 40 32 C44 22, 52 18, 60 18 Z" fill="#8C5A3C"/>
+    <circle cx="44" cy="48" r="7" fill="#D7B198" fill-opacity="0.7"/>
+  `),
+
+  /* ---------------- Body Parts ---------------- */
+  eyes: wrap(`
+    <ellipse cx="38" cy="60" rx="22" ry="18" fill="#FFFFFF" stroke="#334155" stroke-width="5"/>
+    <ellipse cx="82" cy="60" rx="22" ry="18" fill="#FFFFFF" stroke="#334155" stroke-width="5"/>
+    <circle cx="42" cy="60" r="9" fill="#3B82C4"/>
+    <circle cx="86" cy="60" r="9" fill="#3B82C4"/>
+    <circle cx="42" cy="60" r="4.5" fill="#1E293B"/>
+    <circle cx="86" cy="60" r="4.5" fill="#1E293B"/>
+    <circle cx="45" cy="57" r="2.2" fill="#FFFFFF"/>
+    <circle cx="89" cy="57" r="2.2" fill="#FFFFFF"/>
+  `),
+  ears: wrap(`
+    <path d="M62 22 C84 22, 94 42, 86 64 C80 80, 76 96, 60 98 C46 98, 40 86, 46 74" fill="#F6C59F" stroke="#C98A5B" stroke-width="6" stroke-linecap="round"/>
+    <path d="M62 38 C74 38, 78 52, 70 64 C64 72, 58 72, 56 64" stroke="#C98A5B" stroke-width="5" stroke-linecap="round"/>
+  `),
+  nose: wrap(`
+    <path d="M60 24 C60 44, 78 64, 78 78 C78 90, 68 94, 60 90 C52 94, 42 90, 42 78 C42 68, 48 58, 54 48" fill="#F6C59F" stroke="#C98A5B" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="51" cy="81" r="4" fill="#C98A5B"/>
+    <circle cx="69" cy="81" r="4" fill="#C98A5B"/>
+  `),
+  mouth: wrap(`
+    <path d="M22 52 Q60 44 98 52 C94 86, 78 96, 60 96 C42 96, 26 86, 22 52 Z" fill="#E8534F" stroke="#B8322E" stroke-width="4"/>
+    <path d="M32 54 Q60 50 88 54 L84 65 Q60 68 36 65 Z" fill="#FFFFFF"/>
+    <ellipse cx="60" cy="84" rx="18" ry="8" fill="#FF9EB5"/>
+  `),
+  hand: wrap(`
+    <path d="M38 102 L38 66 L26 52 C22 47, 29 40, 34 45 L44 56 L44 26 C44 19, 54 19, 54 26 L54 52 L58 20 C58 13, 68 13, 68 20 L68 52 L73 24 C73 17, 83 17, 83 24 L82 56 L88 34 C90 28, 99 31, 97 38 L88 74 C85 90, 74 102, 58 102 Z" fill="#F6C59F" stroke="#C98A5B" stroke-width="4" stroke-linejoin="round"/>
+  `),
+  foot: wrap(`
+    <path d="M44 46 C44 30, 78 30, 82 50 C86 72, 74 96, 58 98 C44 100, 38 86, 42 70 Z" fill="#F6C59F" stroke="#C98A5B" stroke-width="4"/>
+    <circle cx="44" cy="28" r="8" fill="#F6C59F" stroke="#C98A5B" stroke-width="3.5"/>
+    <circle cx="58" cy="24" r="6.5" fill="#F6C59F" stroke="#C98A5B" stroke-width="3.5"/>
+    <circle cx="70" cy="26" r="5.5" fill="#F6C59F" stroke="#C98A5B" stroke-width="3.5"/>
+    <circle cx="80" cy="32" r="5" fill="#F6C59F" stroke="#C98A5B" stroke-width="3.5"/>
+  `),
+  head: wrap(`
+    <circle cx="60" cy="64" r="36" fill="#F6C59F" stroke="#C98A5B" stroke-width="4"/>
+    <path d="M26 56 C28 30, 46 22, 60 22 C76 22, 92 32, 94 56 C84 44, 70 40, 60 40 C48 40, 36 44, 26 56 Z" fill="#5C4033"/>
+    <circle cx="47" cy="62" r="4.5" fill="#2F3542"/>
+    <circle cx="73" cy="62" r="4.5" fill="#2F3542"/>
+    <path d="M48 78 Q60 88 72 78" stroke="#C95A4B" stroke-width="4.5" stroke-linecap="round"/>
+  `),
+
+  /* ---------------- Weather & Nature ---------------- */
+  cloud: wrap(`
+    <path d="M32 86 H88 C99 86 106 78 106 68 C106 58 98 51 89 51 C86 35 72 24 56 24 C40 24 28 35 26 50 C18 52 14 60 14 68 C14 78 22 86 32 86 Z" fill="#E0F2FE" stroke="#7DD3FC" stroke-width="5"/>
+  `),
+  rain: wrap(`
+    <path d="M32 64 H88 C98 64 104 57 104 48 C104 40 97 34 89 34 C86 21 73 14 58 14 C44 14 33 23 30 35 C22 37 16 44 16 51 C16 58 23 64 32 64 Z" fill="#BAE6FD" stroke="#38BDF8" stroke-width="4.5"/>
+    <line x1="38" y1="76" x2="32" y2="96" stroke="#3B82C4" stroke-width="6" stroke-linecap="round"/>
+    <line x1="60" y1="76" x2="54" y2="98" stroke="#3B82C4" stroke-width="6" stroke-linecap="round"/>
+    <line x1="82" y1="76" x2="76" y2="96" stroke="#3B82C4" stroke-width="6" stroke-linecap="round"/>
+  `),
+  snow: wrap(`
+    <g stroke="#38BDF8" stroke-width="7" stroke-linecap="round">
+      <line x1="60" y1="16" x2="60" y2="104"/>
+      <line x1="16" y1="60" x2="104" y2="60"/>
+      <line x1="29" y1="29" x2="91" y2="91"/>
+      <line x1="91" y1="29" x2="29" y2="91"/>
+    </g>
+    <circle cx="60" cy="60" r="12" fill="#E0F2FE" stroke="#38BDF8" stroke-width="5"/>
+  `),
+
+  /* ---------------- Food & Snacks ---------------- */
+  milk: wrap(`
+    <path d="M36 44 L48 22 H72 L84 44 V98 C84 102 80 104 76 104 H44 C40 104 36 102 36 98 Z" fill="#FFFFFF" stroke="#60A5FA" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="38" y="54" width="44" height="24" fill="#DBEAFE"/>
+    <circle cx="60" cy="66" r="7" fill="#3B82C4"/>
+  `),
+  bread: wrap(`
+    <path d="M24 54 C18 32, 36 22, 60 22 C84 22, 102 32, 96 54 L92 96 C92 100 88 102 84 102 H36 C32 102 28 100 28 96 Z" fill="#F4C983" stroke="#C68B59" stroke-width="6" stroke-linejoin="round"/>
+    <rect x="38" y="46" width="44" height="46" rx="6" fill="#FFF3D6"/>
+  `),
+  cheese: wrap(`
+    <path d="M18 76 L62 28 L104 62 L104 92 L18 92 Z" fill="#FFD13B" stroke="#E59F00" stroke-width="5" stroke-linejoin="round"/>
+    <circle cx="46" cy="76" r="7" fill="#E59F00"/>
+    <circle cx="76" cy="74" r="9" fill="#E59F00"/>
+    <circle cx="66" cy="54" r="5" fill="#E59F00"/>
+  `),
+  cake: wrap(`
+    <rect x="24" y="54" width="72" height="44" rx="10" fill="#FDE68A" stroke="#D99438" stroke-width="4"/>
+    <path d="M24 62 Q36 74 48 62 Q60 74 72 62 Q84 74 96 62 V54 H24 Z" fill="#F472B6"/>
+    <rect x="56" y="28" width="8" height="26" rx="3" fill="#60A5FA"/>
+    <path d="M60 12 C66 20, 66 28, 60 28 C54 28, 54 20, 60 12 Z" fill="#F97316"/>
+  `),
+  cookie: wrap(`
+    <circle cx="60" cy="60" r="40" fill="#D99B58" stroke="#A86E34" stroke-width="5"/>
+    <circle cx="44" cy="46" r="6" fill="#5C3A21"/>
+    <circle cx="74" cy="44" r="5.5" fill="#5C3A21"/>
+    <circle cx="60" cy="64" r="6.5" fill="#5C3A21"/>
+    <circle cx="42" cy="74" r="5" fill="#5C3A21"/>
+    <circle cx="78" cy="74" r="6" fill="#5C3A21"/>
+  `),
+  bowl: wrap(`
+    <path d="M28 54 C30 34, 46 28, 60 28 C74 28, 90 34, 92 54 Z" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="4"/>
+    <path d="M18 54 H102 C100 84, 84 96, 60 96 C36 96, 20 84, 18 54 Z" fill="#E65F5C"/>
+    <rect x="44" y="94" width="32" height="8" rx="4" fill="#B8322E"/>
   `)
 };
 

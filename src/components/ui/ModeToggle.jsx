@@ -1,29 +1,29 @@
 import React from "react";
 
+const DEFAULT_TABS = [
+  { id: "learn", label: "Learn" },
+  { id: "game", label: "Play Game" }
+];
+
 /**
  * Reusable Learn / Play Game mode toggle shared across learning modules.
+ * Supports 2 or more custom tabs via the `tabs` prop.
  */
-export default function ModeToggle({ mode, onChange }) {
+export default function ModeToggle({ mode, onChange, tabs = DEFAULT_TABS }) {
   return (
     <div className="mode-toggle" role="tablist" aria-label="Activity mode">
-      <button
-        type="button"
-        role="tab"
-        aria-selected={mode === "learn"}
-        className={`mode-pill${mode === "learn" ? " active" : ""}`}
-        onClick={() => onChange("learn")}
-      >
-        Learn
-      </button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={mode === "game"}
-        className={`mode-pill${mode === "game" ? " active" : ""}`}
-        onClick={() => onChange("game")}
-      >
-        Play Game
-      </button>
+      {tabs.map((tab) => (
+        <button
+          key={tab.id}
+          type="button"
+          role="tab"
+          aria-selected={mode === tab.id}
+          className={`mode-pill${mode === tab.id ? " active" : ""}`}
+          onClick={() => onChange(tab.id)}
+        >
+          {tab.label}
+        </button>
+      ))}
     </div>
   );
 }

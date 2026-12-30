@@ -1975,6 +1975,328 @@ button:focus-visible {
   }
 }
 
+/* ==========================================================================
+   New Home Cards (Memory Flip, Odd One Out, Colors, Body, Weather, Food)
+   ========================================================================== */
+
+.card-memory {
+  background: linear-gradient(145deg, #F4EEFF 0%, #E4D7FE 100%);
+  border-color: #C7B3FA;
+}
+
+.card-odd {
+  background: linear-gradient(145deg, #FFF7E6 0%, #FFE7BA 100%);
+  border-color: #F6CA7B;
+}
+
+.card-colors {
+  background: linear-gradient(145deg, #FFF0F3 0%, #FFD9E2 100%);
+  border-color: #F7B4C4;
+}
+
+.card-body {
+  background: linear-gradient(145deg, #FFF4E8 0%, #FFE2C7 100%);
+  border-color: #F4C396;
+}
+
+.card-weather {
+  background: linear-gradient(145deg, #E8F7FF 0%, #CFEFFF 100%);
+  border-color: #9ED6FA;
+}
+
+.card-food {
+  background: linear-gradient(145deg, #FFF5E6 0%, #FFE4BD 100%);
+  border-color: #F5C584;
+}
+
+/* ==========================================================================
+   Numbers 1-50 (Decade Selector & Tens/Ones Bundles)
+   ========================================================================== */
+
+.numbers-bottom-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+.decade-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.decade-pill {
+  min-height: 40px;
+  padding: 6px 16px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  border: 2px solid var(--border-soft);
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  box-shadow: 0 2px 6px rgba(72, 56, 36, 0.05);
+  transition: transform 0.14s ease, background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.decade-pill:active {
+  transform: scale(0.95);
+}
+
+.decade-pill.active {
+  background: #FFF4D6;
+  border-color: #E5A900;
+  color: #6B4700;
+}
+
+.number-find-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tens-ones-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 8px;
+  overflow-y: auto;
+}
+
+.tens-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.ten-bundle-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 3px solid var(--border-soft);
+  box-shadow: 0 4px 12px rgba(72, 56, 36, 0.07);
+  transition: transform 0.16s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.ten-bundle-btn:active {
+  transform: scale(0.94);
+}
+
+.ten-bundle-btn.counted {
+  background: #FFFFFF;
+  box-shadow: 0 8px 18px rgba(255, 183, 3, 0.25);
+}
+
+.ten-bundle-badge {
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  color: #FFFFFF;
+  font-size: 0.9rem;
+  font-weight: 900;
+}
+
+.ten-dots-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+
+.ten-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: block;
+}
+
+.ones-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.count-one-btn {
+  width: 68px;
+  height: 68px;
+  max-width: 68px;
+}
+
+/* ==========================================================================
+   Shadow Match Game
+   ========================================================================== */
+
+.shadow-stage {
+  width: clamp(132px, 18vw, 176px);
+  height: clamp(132px, 18vw, 176px);
+  border-radius: var(--radius-xl);
+  background: #FFFFFF;
+  border: 3px dashed #D6C9B4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  box-shadow: var(--shadow-soft);
+  transition: border-color 0.25s ease, background-color 0.25s ease;
+}
+
+.shadow-stage.revealed {
+  border-style: solid;
+  border-color: #4CB963;
+  background: #E9F9EE;
+}
+
+.shadow-art {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: filter 0.35s ease, transform 0.25s ease;
+}
+
+.shadow-art svg {
+  width: 100%;
+  height: 100%;
+}
+
+.shadow-silhouette {
+  filter: brightness(0) saturate(100%) opacity(0.76);
+}
+
+.shadow-revealed {
+  filter: none;
+}
+
+/* ==========================================================================
+   Memory Flip Game
+   ========================================================================== */
+
+.view-memory {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+}
+
+.memory-size-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 6px;
+}
+
+.memory-grid {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 820px;
+  display: grid;
+  gap: 16px;
+  align-content: center;
+  padding: 6px;
+}
+
+.memory-grid.pairs-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.memory-grid.pairs-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.memory-card {
+  aspect-ratio: 4 / 3;
+  min-height: 120px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(145deg, #8B5CF6 0%, #6D42D8 100%);
+  border: 3px solid #7C4CE8;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.memory-card:active {
+  transform: scale(0.95);
+}
+
+.memory-card-back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.memory-star {
+  font-size: clamp(2.4rem, 5vw, 3.6rem);
+  color: #FFD13B;
+  text-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+}
+
+.memory-card-face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+}
+
+.memory-card-art {
+  width: clamp(62px, 10vw, 96px);
+  height: clamp(62px, 10vw, 96px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.memory-card-art svg {
+  width: 100%;
+  height: 100%;
+}
+
+.memory-card-label {
+  font-size: clamp(0.95rem, 1.8vw, 1.2rem);
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+@media (max-width: 600px) {
+  .memory-grid.pairs-4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .memory-card {
+    min-height: 104px;
+  }
+
+  .count-one-btn {
+    width: 56px;
+    height: 56px;
+    max-width: 56px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
