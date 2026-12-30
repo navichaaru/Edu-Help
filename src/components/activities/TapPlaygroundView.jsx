@@ -290,7 +290,7 @@ export default function TapPlaygroundView({ resetToken, soundEnabled }) {
         {pops.map((pop) => (
           <div
             key={pop.id}
-            className="playground-pop pop-animate"
+            className="playground-pop"
             style={{
               left: `${pop.xPct}%`,
               top: `${pop.yPct}%`,
