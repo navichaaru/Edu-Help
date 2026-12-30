@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { BRUSH_SIZES, DRAW_COLORS } from "../../../data/learningData.js";
 import { useDrawingCanvas } from "../../../hooks/useDrawingCanvas.js";
 import { playGentleChime, playTone } from "../../../utils/audio.js";
@@ -93,6 +93,7 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
   const [stamp, setStamp] = useState(null);
   const [mirrorMode, setMirrorMode] = useState(1);
   const [drawKind, setDrawKind] = useState("friend"); // 'friend' | 'car' | 'fly'
+  const kindDraftsRef = useRef({ friend: null, car: null, fly: null });
   const [showClearModal, setShowClearModal] = useState(false);
   const [showGallery, setShowGallery] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
@@ -159,8 +160,18 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
   }, [requestClearSignal]);
 
   const handleSelectDrawKind = (kindId) => {
+    if (kindId === drawKind) {
+      setIsPlayingDoodles(false);
+      return;
+    }
+    // Keep the current mode's sketch so switching away shows a clean canvas (or that mode's draft)
+    const currentUrl = hasDrawing ? exportDataUrl() : null;
+    kindDraftsRef.current[drawKind] = currentUrl || null;
+
+    const targetDraft = kindDraftsRef.current[kindId] || null;
     setDrawKind(kindId);
     setIsPlayingDoodles(false);
+    loadDataUrl(targetDraft);
     playTone(soundEnabled, kindId === "car" ? 440 : kindId === "fly" ? 659.25 : 523.25, 0.1, 0, 0.08);
     if (kindId === "car") {
       onToast("Draw a car over the guide, then tap Wake Up!");
@@ -233,7 +244,11 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
     const target = doodleFriends.find((f) => f.id === friendId);
     setIsPlayingDoodles(false);
     setEditingFriendSlot(friendId);
-    if (target?.bodyType) setDrawKind(target.bodyType);
+    if (target?.bodyType) {
+      kindDraftsRef.current[drawKind] = hasDrawing ? exportDataUrl() : null;
+      setDrawKind(target.bodyType);
+      kindDraftsRef.current[target.bodyType] = target.sourceDataUrl || null;
+    }
     if (target?.sourceDataUrl) {
       loadDataUrl(target.sourceDataUrl);
       onToast(`Editing ${target.name} — tap Wake Up! when ready!`);
@@ -242,6 +257,7 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
 
   const handleConfirmClear = () => {
     setShowClearModal(false);
+    kindDraftsRef.current[drawKind] = null;
     clearCanvas();
     setGallery((prev) => {
       const next = prev.filter((d) => d.id !== activeId);
@@ -257,6 +273,7 @@ export default function FreeDrawView({ soundEnabled, requestClearSignal, onToast
       const currentUrl = exportDataUrl();
       if (currentUrl) saveSnapshot(currentUrl, activeId);
     }
+    kindDraftsRef.current[drawKind] = null;
     setActiveId(createDrawingId());
     setEditingFriendSlot(null);
     setIsPlayingDoodles(false);
