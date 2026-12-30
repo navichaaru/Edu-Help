@@ -19,14 +19,14 @@ const HIGHLIGHTS = [
 ];
 
 const SHOWCASE_ITEMS = [
+  { id: "playground", emoji: "✨", title: "Tap Anywhere", desc: "Whole-screen star sparkles, pictures & chimes.", tint: "#FFF8DC" },
   { id: "letters", emoji: "🔤", title: "Letters A–Z", desc: "Phonics, pictures, and tap-to-hear cards.", tint: "#FFEAE8" },
   { id: "numbers", emoji: "🔢", title: "Numbers 1–50", desc: "Count objects, tens & ones, and number games.", tint: "#FFF6D6" },
   { id: "baskets", emoji: "🧺", title: "Basket Sorting", desc: "Sort by colors, fruits, veggies, animals & more.", tint: "#E7F7EC" },
   { id: "misty", emoji: "🌫️", title: "Misty Window", desc: "Wipe away soft fog to reveal hidden friends.", tint: "#E5F3FC" },
   { id: "peekaboo", emoji: "🏡", title: "Peekaboo House", desc: "Tap windows and doors for surprise hellos.", tint: "#FFF1E0" },
   { id: "xylophone", emoji: "🎵", title: "My First Xylophone", desc: "8 rainbow notes with guided nursery tunes.", tint: "#FCEAF3" },
-  { id: "shapes", emoji: "🔺", title: "Shapes & Drag", desc: "12 shapes with real-world examples and puzzles.", tint: "#E6F6EC" },
-  { id: "playground", emoji: "🎉", title: "Tap Anywhere", desc: "Zero-rules sensory play with gentle chimes.", tint: "#FFF8DC" }
+  { id: "shapes", emoji: "🔺", title: "Shapes & Drag", desc: "12 shapes with real-world examples and puzzles.", tint: "#E6F6EC" }
 ];
 
 const PARENT_POINTS = [

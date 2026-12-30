@@ -3383,6 +3383,23 @@ button:focus-visible {
   gap: 12px;
 }
 
+.playground-star-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  pointer-events: none;
+  z-index: 90;
+}
+
+.playground-stage-full {
+  max-width: none;
+  width: 100%;
+  flex: 1;
+  border-radius: 28px;
+}
+
 .playground-stage {
   position: relative;
   flex: 1;

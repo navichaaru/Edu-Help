@@ -4,6 +4,13 @@ import { SvgIcon, PictureArt } from "../ui/Illustration.jsx";
 
 const HOME_ACTIVITIES = [
   {
+    id: "playground",
+    label: "Tap Anywhere",
+    cardClassName: "card-playground",
+    artClassName: "home-art-icon",
+    artwork: <PictureArt picture="✨" icon="star" size="home" />
+  },
+  {
     id: "letters",
     label: "Letters",
     cardClassName: "card-letters",
@@ -193,13 +200,6 @@ const HOME_ACTIVITIES = [
     cardClassName: "card-baskets",
     artClassName: "home-art-icon",
     artwork: <PictureArt picture="🧺" icon="color_red" size="home" />
-  },
-  {
-    id: "playground",
-    label: "Tap Anywhere",
-    cardClassName: "card-playground",
-    artClassName: "home-art-icon",
-    artwork: <PictureArt picture="✨" icon="star" size="home" />
   }
 ];
 
