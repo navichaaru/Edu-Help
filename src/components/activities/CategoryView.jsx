@@ -7,9 +7,16 @@ import PickerRail from "../ui/PickerRail.jsx";
 import TapHint from "../ui/TapHint.jsx";
 import { PictureArt } from "../ui/Illustration.jsx";
 import FindMatchGame from "./games/FindMatchGame.jsx";
+import ShadowMatchGame from "./games/ShadowMatchGame.jsx";
+
+const CATEGORY_TABS = [
+  { id: "learn", label: "Learn" },
+  { id: "find", label: "Find It" },
+  { id: "shadow", label: "Shadow Match" }
+];
 
 /**
- * Reusable category explorer (Learn + Play Game) for Vehicles, Birds, Fruits, Vegetables, and Animals.
+ * Reusable category explorer (Learn + Find It + Shadow Match) for all picture categories.
  */
 export default function CategoryView({
   category,
@@ -41,9 +48,9 @@ export default function CategoryView({
 
   return (
     <div className="module-with-toggle">
-      <ModeToggle mode={mode} onChange={setMode} />
+      <ModeToggle mode={mode} onChange={setMode} tabs={CATEGORY_TABS} />
 
-      {mode === "game" ? (
+      {mode === "find" ? (
         <FindMatchGame
           items={items}
           resetToken={resetToken}
@@ -61,6 +68,13 @@ export default function CategoryView({
               <span className="quiz-label">{opt.name}</span>
             </>
           )}
+        />
+      ) : mode === "shadow" ? (
+        <ShadowMatchGame
+          items={items}
+          resetToken={resetToken}
+          soundEnabled={soundEnabled}
+          onSpeak={onSpeak}
         />
       ) : (
         <ActivityStage

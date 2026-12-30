@@ -1,15 +1,30 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { playCelebration, playGentleChime, playTone } from "../../../utils/audio.js";
 import { SpeakerIcon } from "../../ui/Icons.jsx";
 
-function pickQuizRound(items, optionCount = 3) {
-  const pool = [...items].sort(() => Math.random() - 0.5).slice(0, Math.min(optionCount, items.length));
-  const target = pool[Math.floor(Math.random() * pool.length)];
-  return { options: pool, target };
+function shuffle(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function buildRoundFromTarget(items, target, getKey, optionCount = 3) {
+  const targetKey = getKey(target);
+  const distractors = shuffle(items.filter((it) => getKey(it) !== targetKey)).slice(
+    0,
+    Math.max(0, Math.min(optionCount - 1, items.length - 1))
+  );
+  return {
+    target,
+    options: shuffle([target, ...distractors])
+  };
 }
 
 /**
- * Reusable gentle 3-choice toddler discovery game for Letters, Numbers, and Categories.
+ * Reusable gentle 3-choice toddler discovery game with a non-repeating shuffle bag.
  */
 export default function FindMatchGame({
   items,
@@ -23,26 +38,47 @@ export default function FindMatchGame({
   renderPromptVisual,
   renderOption
 }) {
-  const [round, setRound] = useState(() => pickQuizRound(items));
+  const bagRef = useRef([]);
+  const lastTargetKeyRef = useRef(null);
+
+  const drawNextRound = () => {
+    if (!items.length) return { target: null, options: [] };
+    if (bagRef.current.length === 0) {
+      let fresh = shuffle(items);
+      if (fresh.length > 1 && getKey(fresh[0]) === lastTargetKeyRef.current) {
+        [fresh[0], fresh[fresh.length - 1]] = [fresh[fresh.length - 1], fresh[0]];
+      }
+      bagRef.current = fresh;
+    }
+    const target = bagRef.current.shift();
+    lastTargetKeyRef.current = getKey(target);
+    return buildRoundFromTarget(items, target, getKey, 3);
+  };
+
+  const [round, setRound] = useState(() => drawNextRound());
   const [solved, setSolved] = useState(false);
   const [wiggleKey, setWiggleKey] = useState(null);
 
   const itemsSignature = items.map((entry) => getKey(entry)).join("|");
 
   const startNewRound = (shouldAnnounce = false) => {
-    const next = pickQuizRound(items);
+    const next = drawNextRound();
     setRound(next);
     setSolved(false);
     setWiggleKey(null);
-    if (shouldAnnounce) {
+    if (shouldAnnounce && next.target) {
       playGentleChime(soundEnabled);
       onSpeak(getSpokenPrompt(next.target), getPromptText(next.target));
     }
   };
 
   useEffect(() => {
+    bagRef.current = [];
+    lastTargetKeyRef.current = null;
     startNewRound(false);
   }, [itemsSignature, resetToken]);
+
+  if (!round.target) return null;
 
   const handleOptionClick = (opt) => {
     if (solved) return;

@@ -32,7 +32,7 @@ export const LETTERS = [
   { letter: "Z", word: "Zebra", color: "#4B5563", bg: "#EFF1F4", icon: "zebra" }
 ];
 
-export const NUMBERS = [
+const BASE_NUMBERS_1_TO_10 = [
   { value: 1, word: "One", singular: "sun", plural: "suns", color: "#E59F00", bg: "#FFF7DB", item: "sun" },
   { value: 2, word: "Two", singular: "duck", plural: "ducks", color: "#3B82C4", bg: "#E8F3FD", item: "duck" },
   { value: 3, word: "Three", singular: "star", plural: "stars", color: "#D98A00", bg: "#FFF3D6", item: "star" },
@@ -43,6 +43,34 @@ export const NUMBERS = [
   { value: 8, word: "Eight", singular: "leaf", plural: "leaves", color: "#3E9C67", bg: "#E7F6ED", item: "leaf" },
   { value: 9, word: "Nine", singular: "heart", plural: "hearts", color: "#E05B78", bg: "#FDEBEF", item: "heart" },
   { value: 10, word: "Ten", singular: "block", plural: "blocks", color: "#4A7EC7", bg: "#E9F1FC", item: "block" }
+];
+
+const NUMBER_WORDS_11_TO_50 = [
+  "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen",
+  "Sixteen", "Seventeen", "Eighteen", "Nineteen", "Twenty",
+  "Twenty-One", "Twenty-Two", "Twenty-Three", "Twenty-Four", "Twenty-Five",
+  "Twenty-Six", "Twenty-Seven", "Twenty-Eight", "Twenty-Nine", "Thirty",
+  "Thirty-One", "Thirty-Two", "Thirty-Three", "Thirty-Four", "Thirty-Five",
+  "Thirty-Six", "Thirty-Seven", "Thirty-Eight", "Thirty-Nine", "Forty",
+  "Forty-One", "Forty-Two", "Forty-Three", "Forty-Four", "Forty-Five",
+  "Forty-Six", "Forty-Seven", "Forty-Eight", "Forty-Nine", "Fifty"
+];
+
+export const NUMBERS = [
+  ...BASE_NUMBERS_1_TO_10,
+  ...NUMBER_WORDS_11_TO_50.map((word, idx) => {
+    const value = idx + 11;
+    const base = BASE_NUMBERS_1_TO_10[idx % BASE_NUMBERS_1_TO_10.length];
+    return {
+      value,
+      word,
+      singular: base.singular,
+      plural: base.plural,
+      color: base.color,
+      bg: base.bg,
+      item: base.item
+    };
+  })
 ];
 
 export const SHAPES = [
@@ -307,6 +335,70 @@ export const CATEGORIES = {
       { id: "panda", name: "Panda", icon: "cow", picture: "🐼", color: "#334155", bg: "#EDF1F5", spoken: "Panda! A gentle black and white panda eating bamboo." },
       { id: "horse", name: "Horse", icon: "zebra", picture: "🐴", color: "#8C5A3C", bg: "#F4ECE4", spoken: "Horse! Neigh says the fast brown horse." },
       { id: "turtle", name: "Turtle", icon: "cat", picture: "🐢", color: "#2A9D8F", bg: "#E3F6F3", spoken: "Turtle! Walking slowly with a cozy shell." }
+    ]
+  },
+  colors: {
+    id: "colors",
+    title: "Colors",
+    color: "#E84A4A",
+    bg: "#FFECEB",
+    items: [
+      { id: "red", name: "Red", icon: "color_red", color: "#E84A4A", bg: "#FFEBEB", spoken: "Red! Bright red like an apple or a fire truck." },
+      { id: "blue", name: "Blue", icon: "color_blue", color: "#3B82D6", bg: "#E8F2FE", spoken: "Blue! Calm blue like the sky and the ocean." },
+      { id: "yellow", name: "Yellow", icon: "color_yellow", color: "#D99400", bg: "#FFF7D6", spoken: "Yellow! Sunny yellow like the sun and a banana." },
+      { id: "green", name: "Green", icon: "color_green", color: "#3CA36B", bg: "#E7F6ED", spoken: "Green! Fresh green like trees and leaves." },
+      { id: "orange", name: "Orange", icon: "color_orange", color: "#EB7B26", bg: "#FFF0E2", spoken: "Orange! Cheerful orange like a carrot or a pumpkin." },
+      { id: "purple", name: "Purple", icon: "color_purple", color: "#8A5CE6", bg: "#F2ECFE", spoken: "Purple! Pretty purple like sweet grapes." },
+      { id: "pink", name: "Pink", icon: "color_pink", color: "#EB6CA0", bg: "#FDECF3", spoken: "Pink! Soft pink like a flower or a piggy." },
+      { id: "brown", name: "Brown", icon: "color_brown", color: "#8C5A3C", bg: "#F4ECE4", spoken: "Brown! Warm brown like a puppy or a cookie." }
+    ]
+  },
+  body: {
+    id: "body",
+    title: "Body Parts",
+    color: "#D97724",
+    bg: "#FFF2E2",
+    items: [
+      { id: "eyes", name: "Eyes", icon: "eyes", color: "#3B82C4", bg: "#E8F3FD", spoken: "Eyes! We use our eyes to see." },
+      { id: "ears", name: "Ears", icon: "ears", color: "#C98A5B", bg: "#FBF1E8", spoken: "Ears! We use our ears to listen." },
+      { id: "nose", name: "Nose", icon: "nose", color: "#C98A5B", bg: "#FBF1E8", spoken: "Nose! We use our nose to smell." },
+      { id: "mouth", name: "Mouth", icon: "mouth", color: "#E65F5C", bg: "#FFECEB", spoken: "Mouth! We use our mouth to smile and talk." },
+      { id: "hand", name: "Hand", icon: "hand", color: "#D98A4E", bg: "#FFF2E6", spoken: "Hand! Wave hello with your hand." },
+      { id: "foot", name: "Foot", icon: "foot", color: "#D98A4E", bg: "#FFF2E6", spoken: "Foot! Stomp stomp with your little foot." },
+      { id: "head", name: "Head", icon: "head", color: "#6E5A4F", bg: "#F4EFEA", spoken: "Head! Tap gently on your head." },
+      { id: "heart", name: "Heart", icon: "heart", color: "#E05B78", bg: "#FDEBEF", spoken: "Heart! Your heart beats thump thump inside." }
+    ]
+  },
+  weather: {
+    id: "weather",
+    title: "Weather",
+    color: "#3B9AE1",
+    bg: "#E6F4FE",
+    items: [
+      { id: "sun", name: "Sun", icon: "sun", color: "#E59F00", bg: "#FFF7DB", spoken: "Sun! A warm and bright sunny day." },
+      { id: "cloud", name: "Cloud", icon: "cloud", color: "#3B82C4", bg: "#E8F3FD", spoken: "Cloud! Soft fluffy clouds floating in the sky." },
+      { id: "rain", name: "Rain", icon: "rain", color: "#2563EB", bg: "#E8F0FE", spoken: "Rain! Pitter patter go the raindrops." },
+      { id: "rainbow", name: "Rainbow", icon: "rainbow", color: "#E65F5C", bg: "#FFECEB", spoken: "Rainbow! So many bright colors in the sky." },
+      { id: "snow", name: "Snow", icon: "snow", color: "#0284C7", bg: "#E6F6FE", spoken: "Snow! Cool little snowflakes falling softly." },
+      { id: "moon", name: "Moon", icon: "moon", color: "#5C6BC0", bg: "#EBEEF9", spoken: "Moon! Shining gently at bedtime." },
+      { id: "star", name: "Star", icon: "star", color: "#D99400", bg: "#FFF6D6", spoken: "Star! Twinkle twinkle little star." },
+      { id: "tree", name: "Tree", icon: "tree", color: "#3E9C67", bg: "#E6F6EC", spoken: "Tree! Tall green tree swaying in the breeze." }
+    ]
+  },
+  food: {
+    id: "food",
+    title: "Food & Snacks",
+    color: "#E08E2B",
+    bg: "#FFF3DF",
+    items: [
+      { id: "milk", name: "Milk", icon: "milk", color: "#3B82C4", bg: "#E8F3FD", spoken: "Milk! A cool glass of milk to grow strong." },
+      { id: "bread", name: "Bread", icon: "bread", color: "#C68B59", bg: "#FBF1E4", spoken: "Bread! Soft warm bread." },
+      { id: "cheese", name: "Cheese", icon: "cheese", color: "#D99400", bg: "#FFF7DB", spoken: "Cheese! Yummy yellow cheese." },
+      { id: "egg", name: "Egg", icon: "egg", color: "#C98A3C", bg: "#FDF3E2", spoken: "Egg! A smooth oval egg for breakfast." },
+      { id: "cake", name: "Cake", icon: "cake", color: "#EC6B99", bg: "#FDEBF2", spoken: "Cake! A happy birthday cake with a candle." },
+      { id: "cookie", name: "Cookie", icon: "cookie", color: "#8C5A3C", bg: "#F4ECE4", spoken: "Cookie! A crunchy chocolate chip cookie." },
+      { id: "bowl", name: "Rice Bowl", icon: "bowl", color: "#E65F5C", bg: "#FFECEB", spoken: "Rice bowl! Warm yummy food in a bowl." },
+      { id: "icecream", name: "Ice Cream", icon: "icecream", color: "#EC6B99", bg: "#FDEBF2", spoken: "Ice cream! A sweet cold scoop of ice cream." }
     ]
   }
 };

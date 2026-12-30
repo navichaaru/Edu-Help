@@ -7,6 +7,8 @@ import ShapesView from "./components/activities/ShapesView.jsx";
 import FreeDrawView from "./components/activities/draw/FreeDrawView.jsx";
 import CategoryView from "./components/activities/CategoryView.jsx";
 import MatchLinesView from "./components/activities/MatchLinesView.jsx";
+import MemoryMatchView from "./components/activities/MemoryMatchView.jsx";
+import OddOneOutView from "./components/activities/OddOneOutView.jsx";
 import Toast from "./components/ui/Toast.jsx";
 import { CATEGORIES, LETTERS, NUMBERS, SHAPES } from "./data/learningData.js";
 import { useToast } from "./hooks/useToast.js";
@@ -46,15 +48,21 @@ function saveAudioPrefs(prefs) {
 
 const ACTIVITY_TITLES = {
   letters: "Letters",
-  numbers: "Numbers",
+  numbers: "Numbers (1–50)",
   shapes: "Shapes",
   match: "Match Lines",
+  memory: "Memory Flip",
+  odd: "Odd One Out",
   draw: "Free Draw",
+  colors: "Colors",
+  body: "Body Parts",
   animals: "Animals",
   vehicles: "Vehicles",
   birds: "Birds",
   fruits: "Fruits",
-  vegetables: "Vegetables"
+  vegetables: "Vegetables",
+  weather: "Weather",
+  food: "Food & Snacks"
 };
 
 export default function App() {
@@ -82,18 +90,21 @@ export default function App() {
   const [numberIndex, setNumberIndex] = useState(0);
   const [shapeIndex, setShapeIndex] = useState(0);
   const [categoryIndices, setCategoryIndices] = useState({
+    colors: 0,
+    body: 0,
     animals: 0,
     vehicles: 0,
     birds: 0,
     fruits: 0,
-    vegetables: 0
+    vegetables: 0,
+    weather: 0,
+    food: 0
   });
   const [resetToken, setResetToken] = useState(0);
   const [drawClearSignal, setDrawClearSignal] = useState(0);
 
   const { toast, showToast, hideToast } = useToast(2200);
 
-  // Sync audio volumes and preferred voice
   useEffect(() => {
     setMasterVolume(masterVolume);
   }, [masterVolume]);
@@ -116,7 +127,6 @@ export default function App() {
     return unsubscribe;
   }, []);
 
-  // Persist audio preferences
   useEffect(() => {
     saveAudioPrefs({
       soundEnabled,
@@ -127,7 +137,6 @@ export default function App() {
     });
   }, [soundEnabled, masterVolume, musicEnabled, musicVolume, selectedVoiceName]);
 
-  // Manage gentle background music lifecycle
   useEffect(() => {
     if (musicEnabled) {
       startBackgroundMusic();
@@ -139,7 +148,6 @@ export default function App() {
     };
   }, [musicEnabled]);
 
-  // Unlock Web Audio on first user interaction (required by tablet browsers)
   useEffect(() => {
     const handleFirstTouch = () => {
       unlockAudio();
@@ -190,6 +198,10 @@ export default function App() {
       handleSpeak(first.spoken, first.name);
     } else if (view === "match") {
       showToast("New matching puzzle!");
+    } else if (view === "memory") {
+      showToast("Fresh memory cards!");
+    } else if (view === "odd") {
+      showToast("New puzzle!");
     }
   };
 
@@ -280,6 +292,20 @@ export default function App() {
         )}
         {view === "match" && (
           <MatchLinesView
+            resetToken={resetToken}
+            soundEnabled={soundEnabled}
+            onSpeak={handleSpeak}
+          />
+        )}
+        {view === "memory" && (
+          <MemoryMatchView
+            resetToken={resetToken}
+            soundEnabled={soundEnabled}
+            onSpeak={handleSpeak}
+          />
+        )}
+        {view === "odd" && (
+          <OddOneOutView
             resetToken={resetToken}
             soundEnabled={soundEnabled}
             onSpeak={handleSpeak}
