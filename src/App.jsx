@@ -27,8 +27,27 @@ import {
   subscribeVoices,
   unlockAudio
 } from "./utils/audio.js";
+import {
+  installZoomAndGestureLock,
+  isDocumentFullscreen,
+  isFullscreenSupported,
+  toggleFullscreen
+} from "./utils/toddlerLock.js";
 
 const AUDIO_PREFS_KEY = "edu-help-audio-prefs-v1";
+const SESSION_STATE_KEY = "edu-help-session-v1";
+
+const DEFAULT_CATEGORY_INDICES = {
+  colors: 0,
+  body: 0,
+  animals: 0,
+  vehicles: 0,
+  birds: 0,
+  fruits: 0,
+  vegetables: 0,
+  weather: 0,
+  food: 0
+};
 
 function loadAudioPrefs() {
   try {
@@ -65,10 +84,71 @@ const ACTIVITY_TITLES = {
   food: "Food & Snacks"
 };
 
+function isValidView(candidate) {
+  return candidate === "home" || Boolean(ACTIVITY_TITLES[candidate]);
+}
+
+function clampIndex(value, maxLen) {
+  if (typeof value !== "number" || !Number.isFinite(value)) return 0;
+  const idx = Math.floor(value);
+  return idx >= 0 && idx < maxLen ? idx : 0;
+}
+
+function loadSessionState() {
+  let saved = {};
+  try {
+    const raw = localStorage.getItem(SESSION_STATE_KEY);
+    if (raw) {
+      saved = JSON.parse(raw) || {};
+    }
+  } catch (_) {
+    saved = {};
+  }
+
+  let hashView = "";
+  try {
+    hashView = window.location.hash.replace(/^#/, "").trim();
+  } catch (_) {
+    hashView = "";
+  }
+
+  const view = isValidView(hashView)
+    ? hashView
+    : isValidView(saved.view)
+      ? saved.view
+      : "home";
+
+  const savedCatIndices =
+    saved.categoryIndices && typeof saved.categoryIndices === "object"
+      ? saved.categoryIndices
+      : {};
+
+  const categoryIndices = { ...DEFAULT_CATEGORY_INDICES };
+  Object.keys(DEFAULT_CATEGORY_INDICES).forEach((key) => {
+    const maxLen = CATEGORIES[key]?.items?.length || 1;
+    categoryIndices[key] = clampIndex(savedCatIndices[key], maxLen);
+  });
+
+  return {
+    view,
+    letterIndex: clampIndex(saved.letterIndex, LETTERS.length),
+    numberIndex: clampIndex(saved.numberIndex, NUMBERS.length),
+    shapeIndex: clampIndex(saved.shapeIndex, SHAPES.length),
+    categoryIndices
+  };
+}
+
+function saveSessionState(state) {
+  try {
+    localStorage.setItem(SESSION_STATE_KEY, JSON.stringify(state));
+  } catch (_) {}
+}
+
 export default function App() {
   const initialPrefs = loadAudioPrefs();
+  const initialSession = loadSessionState();
 
-  const [view, setView] = useState("home");
+  const [view, setView] = useState(initialSession.view);
   const [soundEnabled, setSoundEnabled] = useState(
     initialPrefs.soundEnabled !== undefined ? Boolean(initialPrefs.soundEnabled) : true
   );
@@ -81,29 +161,78 @@ export default function App() {
   const [musicVolume, setMusicVolumeState] = useState(
     typeof initialPrefs.musicVolume === "number" ? initialPrefs.musicVolume : 0.25
   );
+  const [parentLockEnabled, setParentLockEnabled] = useState(
+    initialPrefs.parentLockEnabled !== undefined ? Boolean(initialPrefs.parentLockEnabled) : true
+  );
+  const [isFullscreen, setIsFullscreen] = useState(() => isDocumentFullscreen());
   const [voices, setVoices] = useState([]);
   const [selectedVoiceName, setSelectedVoiceName] = useState(
     typeof initialPrefs.voiceName === "string" ? initialPrefs.voiceName : ""
   );
 
-  const [letterIndex, setLetterIndex] = useState(0);
-  const [numberIndex, setNumberIndex] = useState(0);
-  const [shapeIndex, setShapeIndex] = useState(0);
-  const [categoryIndices, setCategoryIndices] = useState({
-    colors: 0,
-    body: 0,
-    animals: 0,
-    vehicles: 0,
-    birds: 0,
-    fruits: 0,
-    vegetables: 0,
-    weather: 0,
-    food: 0
-  });
+  const [letterIndex, setLetterIndex] = useState(initialSession.letterIndex);
+  const [numberIndex, setNumberIndex] = useState(initialSession.numberIndex);
+  const [shapeIndex, setShapeIndex] = useState(initialSession.shapeIndex);
+  const [categoryIndices, setCategoryIndices] = useState(initialSession.categoryIndices);
   const [resetToken, setResetToken] = useState(0);
   const [drawClearSignal, setDrawClearSignal] = useState(0);
 
   const { toast, showToast, hideToast } = useToast(2200);
+  const fullscreenSupported = isFullscreenSupported();
+
+  // Prevent pinch-to-zoom, multi-touch zoom, and accidental long-press menus on tablets.
+  useEffect(() => {
+    return installZoomAndGestureLock();
+  }, []);
+
+  // Track fullscreen changes cleanly.
+  useEffect(() => {
+    const syncFullscreen = () => setIsFullscreen(isDocumentFullscreen());
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    document.addEventListener("webkitfullscreenchange", syncFullscreen);
+    return () => {
+      document.removeEventListener("fullscreenchange", syncFullscreen);
+      document.removeEventListener("webkitfullscreenchange", syncFullscreen);
+    };
+  }, []);
+
+  // Persist active activity and position so accidental reloads resume right where the child was.
+  useEffect(() => {
+    saveSessionState({
+      view,
+      letterIndex,
+      numberIndex,
+      shapeIndex,
+      categoryIndices
+    });
+
+    try {
+      const targetHash = view === "home" ? "" : `#${view}`;
+      if (window.location.hash !== targetHash) {
+        const nextUrl = `${window.location.pathname}${window.location.search}${targetHash}`;
+        window.history.replaceState({ eduHelpView: view }, "", nextUrl);
+      }
+    } catch (_) {}
+  }, [view, letterIndex, numberIndex, shapeIndex, categoryIndices]);
+
+  // Guard against accidental tablet/browser Back gestures while inside an activity.
+  useEffect(() => {
+    if (!parentLockEnabled || view === "home") return undefined;
+
+    try {
+      window.history.pushState({ eduHelpGuard: true, view }, "", window.location.href);
+    } catch (_) {}
+
+    const handlePopState = () => {
+      try {
+        window.history.pushState({ eduHelpGuard: true, view }, "", window.location.href);
+      } catch (_) {}
+      showToast("Hold Home for 5 seconds to go back");
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [parentLockEnabled, view, showToast]);
 
   useEffect(() => {
     setMasterVolume(masterVolume);
@@ -133,9 +262,10 @@ export default function App() {
       masterVolume,
       musicEnabled,
       musicVolume,
+      parentLockEnabled,
       voiceName: selectedVoiceName
     });
-  }, [soundEnabled, masterVolume, musicEnabled, musicVolume, selectedVoiceName]);
+  }, [soundEnabled, masterVolume, musicEnabled, musicVolume, parentLockEnabled, selectedVoiceName]);
 
   useEffect(() => {
     if (musicEnabled) {
@@ -239,6 +369,15 @@ export default function App() {
           setSoundEnabled(true);
           speakText(true, "Hello! Let's play and learn together.");
         }}
+        parentLockEnabled={parentLockEnabled}
+        onToggleParentLock={() => setParentLockEnabled((prev) => !prev)}
+        fullscreenSupported={fullscreenSupported}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={async () => {
+          const next = await toggleFullscreen();
+          setIsFullscreen(next);
+        }}
+        onHoldHint={() => showToast("Hold Home for 5 seconds to go back")}
         onGoHome={() => {
           playTone(soundEnabled, 523.25, 0.12, 0, 0.09);
           navigateTo("home");

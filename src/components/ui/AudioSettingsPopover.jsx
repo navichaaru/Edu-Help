@@ -2,7 +2,8 @@ import React, { useEffect, useRef } from "react";
 import { MusicIcon, SoundOnIcon } from "./Icons.jsx";
 
 /**
- * Calm parent audio controls popover for volume sliders, background music, and natural voice selection.
+ * Calm parent controls popover for volume sliders, background music, voice selection,
+ * and tablet toddler-lock options.
  */
 export default function AudioSettingsPopover({
   open,
@@ -18,7 +19,12 @@ export default function AudioSettingsPopover({
   selectedVoiceName,
   onChangeVoice,
   onTestVoice,
-  speechSupported
+  speechSupported,
+  parentLockEnabled,
+  onToggleParentLock,
+  fullscreenSupported,
+  isFullscreen,
+  onToggleFullscreen
 }) {
   const popoverRef = useRef(null);
 
@@ -55,11 +61,11 @@ export default function AudioSettingsPopover({
       ref={popoverRef}
       className="audio-popover"
       role="dialog"
-      aria-label="Audio and music settings"
+      aria-label="Audio and parent settings"
     >
       <div className="audio-popover-header">
-        <span className="audio-popover-title">Audio &amp; Music</span>
-        <button type="button" className="audio-close-btn" onClick={onClose} aria-label="Close audio settings">
+        <span className="audio-popover-title">Audio &amp; Parent Controls</span>
+        <button type="button" className="audio-close-btn" onClick={onClose} aria-label="Close settings">
           Done
         </button>
       </div>
@@ -143,6 +149,40 @@ export default function AudioSettingsPopover({
           )}
         </div>
       )}
+
+      <div className="audio-divider" aria-hidden="true" />
+
+      <div className="audio-control-group">
+        <div className="audio-label-row">
+          <span className="audio-label">5s Hold to Go Home</span>
+          <button
+            type="button"
+            className={`mini-toggle-btn${parentLockEnabled ? " active" : ""}`}
+            aria-pressed={parentLockEnabled}
+            onClick={onToggleParentLock}
+          >
+            {parentLockEnabled ? "On" : "Off"}
+          </button>
+        </div>
+
+        {fullscreenSupported && (
+          <div className="audio-label-row">
+            <span className="audio-label">Fullscreen</span>
+            <button
+              type="button"
+              className={`mini-toggle-btn${isFullscreen ? " active" : ""}`}
+              aria-pressed={isFullscreen}
+              onClick={onToggleFullscreen}
+            >
+              {isFullscreen ? "Exit" : "Enter"}
+            </button>
+          </div>
+        )}
+
+        <p className="parent-tip">
+          Tip: For extra lock on tablets, use iPad Guided Access or Android Screen Pinning.
+        </p>
+      </div>
     </div>
   );
 }
