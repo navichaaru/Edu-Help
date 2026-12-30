@@ -17,11 +17,11 @@ const HOME_ACTIVITIES = [
   },
   {
     id: "numbers",
-    label: "Numbers",
+    label: "Numbers (1–50)",
     cardClassName: "card-numbers",
     artwork: (
       <>
-        <span className="home-art-num">1 2 3</span>
+        <span className="home-art-num">1 · 50</span>
         <div className="home-art-stars">
           {[0, 1, 2].map((i) => (
             <svg key={i} viewBox="0 0 40 40">
@@ -62,6 +62,33 @@ const HOME_ACTIVITIES = [
     )
   },
   {
+    id: "memory",
+    label: "Memory Flip",
+    cardClassName: "card-memory",
+    artClassName: "home-art-shapes",
+    artwork: (
+      <svg viewBox="0 0 150 90">
+        <rect x="18" y="14" width="48" height="62" rx="12" fill="#8B5CF6" />
+        <text x="42" y="55" textAnchor="middle" fill="#FFD13B" fontSize="30" fontWeight="900">★</text>
+        <rect x="84" y="14" width="48" height="62" rx="12" fill="#FFFFFF" stroke="#8B5CF6" strokeWidth="5" />
+        <circle cx="108" cy="45" r="15" fill="#F472B6" />
+      </svg>
+    )
+  },
+  {
+    id: "odd",
+    label: "Odd One Out",
+    cardClassName: "card-odd",
+    artClassName: "home-art-shapes",
+    artwork: (
+      <svg viewBox="0 0 150 90">
+        <circle cx="30" cy="48" r="20" fill="#4CAF6A" />
+        <circle cx="75" cy="48" r="20" fill="#4CAF6A" />
+        <path d="M122 26 L127 40 L142 42 L131 52 L134 67 L122 59 L110 67 L113 52 L102 42 L117 40 Z" fill="#F59E0B" />
+      </svg>
+    )
+  },
+  {
     id: "draw",
     label: "Free Draw",
     cardClassName: "card-draw",
@@ -75,6 +102,20 @@ const HOME_ACTIVITIES = [
         <circle cx="92" cy="26" r="10" fill="#3E9C67" />
       </svg>
     )
+  },
+  {
+    id: "colors",
+    label: "Colors",
+    cardClassName: "card-colors",
+    artClassName: "home-art-icon",
+    artwork: <SvgIcon name="color_red" />
+  },
+  {
+    id: "body",
+    label: "Body Parts",
+    cardClassName: "card-body",
+    artClassName: "home-art-icon",
+    artwork: <SvgIcon name="hand" />
   },
   {
     id: "animals",
@@ -110,6 +151,20 @@ const HOME_ACTIVITIES = [
     cardClassName: "card-vegetables",
     artClassName: "home-art-icon",
     artwork: <SvgIcon name="carrot" />
+  },
+  {
+    id: "weather",
+    label: "Weather",
+    cardClassName: "card-weather",
+    artClassName: "home-art-icon",
+    artwork: <SvgIcon name="rainbow" />
+  },
+  {
+    id: "food",
+    label: "Food & Snacks",
+    cardClassName: "card-food",
+    artClassName: "home-art-icon",
+    artwork: <SvgIcon name="cake" />
   }
 ];
 
